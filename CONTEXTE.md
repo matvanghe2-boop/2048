@@ -24,13 +24,14 @@ On ouvre `index.html` et on joue, hors ligne, « maintenant et dans dix ans ».
 - Terminé et publié le 2026-08-12 ; écran de chargement Orbit ajouté le 2026-08-13.
 
 - 2026-12-24, **en ligne** : fond de pixels du réseau derrière la grille, modules Orbit 2.0.0.
+- 2026-12-24, **en ligne** : la grille tient dans l'écran du téléphone (`calculerDimensions` retire la marge du conteneur) ; ordinateur inchangé.
 
 ## Tâche en cours
 
 Aucune. Avant de modifier du code, écrire ici l'objectif, des lignes « Fini quand : … » vérifiables et, au fil du travail, les impasses (pistes essayées qui ont échoué).
 
 ## Prochaines étapes / idées en attente
-- Repéré sans le faire (existait avant) : à 375 px, la grille dépasse de 7 px à droite.
+- Repéré sans le faire (existait avant) : sur un écran d'ordinateur assez haut, la grille de 480 px part du bord du titre et finit 20 px plus loin que les boutons, donc décentrée de 10 px.
 
 ## Pièges connus
 - Les scripts Orbit se fabriquent dans Orbit (`npm run modules`) : ne pas les modifier ici.

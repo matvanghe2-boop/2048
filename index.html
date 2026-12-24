@@ -952,7 +952,10 @@ function annoncer(texte) { elAnnonce.textContent = texte; }
    5. DIMENSIONS RESPONSIVES
    ══════════════════════════════════════════════════════════ */
 function calculerDimensions() {
-  const largeurDispo = Math.min(elConteneur.clientWidth, CONFIG.largeurMax);
+  // la grille part apres la marge interieure du conteneur : on retire cette marge
+  // des deux cotes de l'ecran, sinon elle depasse a droite sur telephone
+  const marge = parseFloat(getComputedStyle(elConteneur).paddingLeft);
+  const largeurDispo = Math.min(document.documentElement.clientWidth - 2 * marge, CONFIG.largeurMax);
   // le header Orbit fait partie du flux : sa hauteur est retiree de la place dispo
   const entete = document.querySelector("orbit-header");
   const hauteurDispo = window.innerHeight - 250 - (entete ? entete.offsetHeight : 0);
