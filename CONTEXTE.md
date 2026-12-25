@@ -14,11 +14,21 @@ On ouvre `index.html` et on joue, hors ligne, « maintenant et dans dix ans ».
 
 ## Architecture (repères)
 - Tout le jeu est dans `index.html`. Les trois scripts Orbit sont des copies (thème « gaming »).
+- Deux blocs `<script>` : `#cerveau` (règles pures et recherche du bot, sans aucun contact avec la page) puis le jeu. Le bot relance une copie
+  de `#cerveau` dans un Web Worker : ce bloc ne doit dépendre ni du DOM ni du second bloc.
+- Le hasard d'une partie sort d'une graine (`creerAlea`) ; graine + suite des coups (`film`, une lettre par coup) = la partie rejouée à l'identique.
+  Tout ce qui tire une tuile passe par `tirerTuile`, sinon les films mentent. Annuler remet aussi le hasard à son état d'avant.
+- Défi du jour et défis (`DEFIS`, `arbitrer`) : joués à côté de la partie ordinaire, chacun avec sa sauvegarde. `defi` vaut `null` en dehors.
+- Tests du jeu : panneau Jeu → « Lancer les tests » (`jeu2048.lancerTests()`), 36 tests dont le film confronté à la version pure.
 - `index.html` et les scripts Orbit doivent rester dans le même dossier.
 
 ## Décisions et ce qui a été écarté exprès
 - Un seul fichier, zéro dépendance, zéro réseau : c'est le principe du projet.
 - Carte Orbit à deux couleurs (rose `#F43F5E` → orange `#FB923C`), la seule du hub à utiliser `colorTo`.
+
+- Les noms de réglages enregistrés restent sans accent (`Foret`, `Eclat`…) ; seul l'affichage passe par `nomAffiche`.
+- Un défi se joue sans le bot ; l'essai du jour, sans annuler, compte dès le premier coup, même abandonné.
+- « Classique » reste le thème de départ ; Nuit se choisit dans Couleurs.
 
 ## État actuel
 - Terminé et publié le 2026-08-12 ; écran de chargement Orbit ajouté le 2026-08-13.
@@ -26,12 +36,14 @@ On ouvre `index.html` et on joue, hors ligne, « maintenant et dans dix ans ».
 - 2026-12-24, **en ligne** : fond de pixels du réseau derrière la grille, modules Orbit 2.0.0.
 - 2026-12-24, **en ligne** : la grille tient dans l'écran du téléphone (`calculerDimensions` retire la marge du conteneur) ; ordinateur inchangé.
 
-## Tâche en cours
+- 2026-12-25, **sur GitHub** : les points G2 à G11 de l'audit. Coup gardé pendant une glissade, bot et banc d'essai calculés à côté de la page,
+  accents, annulation glissée à l'envers, grille centrée, défi du jour, film des 60 dernières parties, 11 défis, ondes et « +128 », thème Nuit.
 
-Aucune. Avant de modifier du code, écrire ici l'objectif, des lignes « Fini quand : … » vérifiables et, au fil du travail, les impasses (pistes essayées qui ont échoué).
+## Tâche en cours
+Aucune.
 
 ## Prochaines étapes / idées en attente
-- Repéré sans le faire (existait avant) : sur un écran d'ordinateur assez haut, la grille de 480 px part du bord du titre et finit 20 px plus loin que les boutons, donc décentrée de 10 px.
+- À vérifier par l'utilisateur : le jeu au doigt sur son téléphone (coups rapides, ondes), et la difficulté des défis.
 
 ## Pièges connus
 - Les scripts Orbit se fabriquent dans Orbit (`npm run modules`) : ne pas les modifier ici.

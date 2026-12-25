@@ -50,15 +50,19 @@ internet : scores, records et réglages sont stockés dans votre navigateur.
 |---|---|
 | Déplacer les tuiles | Flèches du clavier, ou balayage du doigt sur mobile |
 | Annuler le dernier coup | `Ctrl` + `Z` (jusqu'à 12 coups en arrière) |
-| Faire jouer le bot un coup | `B` |
+| Lancer ou arrêter le bot | `B` |
 
 ## Ce qu'il y a en plus
 
 - **Grilles 3×3 à 6×6** et un mode *Objectif* (viser 128, 256, 512, 1024 ou
   2048), avec des records séparés par taille de grille.
+- **Un défi du jour** : les mêmes tuiles pour tout le monde, tirées de la date et
+  sans réseau. Un seul essai compté.
+- **Onze défis** : 512 en 300 coups, la plus grande tuile toujours dans un coin,
+  jamais vers le haut…
 - **Reprise de partie** : fermez l'onglet, revenez plus tard, la partie est là.
-- **Historique des parties** et statistiques (coups, meilleure tuile, parties
-  jouées).
+- **Historique des parties**, statistiques, et le film des dernières parties, à
+  revoir en accéléré.
 - **Couleurs et animations réglables** : chaque couleur de tuile, chaque durée
   d'animation se change depuis le jeu.
 - **Un bot** qui peut jouer à votre place ou vous souffler un coup, avec sa

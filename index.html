@@ -26,7 +26,12 @@
   --case-vide: #cdc1b4;
   --bouton: #8f7a66;
   --bouton-survol: #9f8b77;
+  --voile: rgba(0, 0, 0, 0.05);
+  --voile-fort: rgba(0, 0, 0, 0.08);
 }
+
+/* Palettes dont le fond est sombre : un voile noir ne s'y verrait pas */
+.nuit { --voile: rgba(255, 255, 255, 0.06); --voile-fort: rgba(255, 255, 255, 0.11); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -41,6 +46,7 @@ body {
   align-items: center;
   overscroll-behavior: none;
   transition: background 200ms;
+  overflow-x: clip;              /* une grande onde peut sortir de la grille */
 }
 
 /* le header universel Orbit occupe toute la largeur, le jeu reste centre */
@@ -95,9 +101,36 @@ h1 { font-size: clamp(32px, 10vw, 52px); font-weight: 800; line-height: 1; lette
 .consigne { font-size: 12.5px; line-height: 1.45; margin-bottom: 8px; }
 
 .consigne kbd {
-  background: rgba(0,0,0,0.08); border-radius: 3px; padding: 1px 5px;
+  background: var(--voile-fort); border-radius: 3px; padding: 1px 5px;
   font-family: inherit; font-weight: 700; font-size: 12px;
 }
+
+.au-doigt { display: none; }
+@media (pointer: coarse) { .au-clavier { display: none; } .au-doigt { display: inline; } }
+
+/* ─── Defi en cours ─────────────────────────────────────── */
+.bandeau-defi {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 10px; padding: 8px 8px 8px 12px; border-radius: 8px;
+  background: var(--voile); border-left: 4px solid #f43f5e;
+  font-size: 13px; line-height: 1.4;
+}
+.bandeau-defi button { padding: 7px 11px; font-size: 12.5px; }
+#defi-suivi { font-weight: 700; font-variant-numeric: tabular-nums; }
+.bandeau-defi.refus { animation: refus 260ms ease-in-out; }
+@keyframes refus { 25% { translate: -5px 0; } 75% { translate: 5px 0; } }
+
+.liste-defis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.carte-defi {
+  display: flex; flex-direction: column; gap: 3px; text-align: left;
+  font-weight: 400; font-size: 12.5px; line-height: 1.4;
+  color: var(--texte); background: var(--voile-fort);
+}
+button.carte-defi:hover:not(:disabled) { background: color-mix(in srgb, var(--texte) 18%, transparent); }
+.carte-defi b { font-size: 13.5px; }
+.carte-defi em { font-style: normal; font-weight: 700; margin-top: auto; opacity: 0.8; }
+.carte-defi.reussi { box-shadow: inset 4px 0 0 #f43f5e; }
+.carte-defi.reussi em { opacity: 1; }
 
 .groupe-boutons { display: flex; gap: 6px; flex-wrap: wrap; }
 
@@ -198,6 +231,26 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
 }
 
 /*
+  Onde d'une fusion, a la couleur de la tuile creee. Elle part de sous
+  les tuiles ; a partir de 512 elle passe devant et va bien plus loin.
+*/
+.onde {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: var(--taille-case); height: var(--taille-case);
+  border: 3px solid var(--teinte); border-radius: 6px;
+  animation: onde var(--duree-onde, 420ms) cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.onde.large { z-index: 5; border-width: 5px; border-radius: 10px; --duree-onde: 760ms; }
+.onde.large + .onde.large { animation-delay: 110ms; }
+@keyframes onde { from { scale: 1; opacity: 0.95; } to { scale: var(--portee); opacity: 0; } }
+
+/* « +128 » qui quitte la tuile et monte vers le score */
+.gain-vol {
+  position: fixed; z-index: 30; pointer-events: none; translate: -50% -50%;
+  padding: 3px 10px; border-radius: 20px; font-weight: 800; font-size: 20px;
+}
+
+/*
   Tuile absorbee par une fusion : elle glisse jusqu'a sa cible puis
   s'efface sur les 70 dernieres millisecondes, au lieu de disparaitre
   d'un coup. Le retard est calcule pour finir avec le glissement.
@@ -221,13 +274,15 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
 
 .surimpression.perdu { background: rgba(238, 228, 218, 0.78); color: #776e65; }
 .surimpression.gagne { background: rgba(237, 194, 46, 0.62); color: #201c10; }
+.nuit .surimpression.perdu { background: color-mix(in srgb, var(--fond-page) 84%, transparent); color: var(--texte); }
+.surimpression .boutons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .surimpression .titre  { font-size: clamp(26px, 8vw, 40px); font-weight: 800; }
 .surimpression .detail { font-size: 15px; font-weight: 600; line-height: 1.5; }
 
 /* ─── Panneaux ──────────────────────────────────────────── */
 .panneau {
   margin-top: 14px; padding: 14px;
-  background: rgba(0, 0, 0, 0.05); border-radius: 8px;
+  background: var(--voile); border-radius: 8px;
 }
 
 .panneau h2 {
@@ -260,6 +315,7 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
 .actions-panneau { margin-top: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
 
 .note { font-size: 12px; line-height: 1.5; opacity: 0.75; margin-top: 6px; }
+.note.premiere { margin: 0 0 10px; }
 
 .cache { display: none !important; }
 
@@ -288,14 +344,34 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
 .barres { display: flex; flex-direction: column; gap: 4px; }
 .barre-ligne { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
 .barre-ligne .etiquette { min-width: 46px; text-align: right; opacity: 0.75; }
-.barre-ligne .piste { flex: 1; height: 14px; background: rgba(0,0,0,0.08); border-radius: 3px; overflow: hidden; }
+.barre-ligne .piste { flex: 1; height: 14px; background: var(--voile-fort); border-radius: 3px; overflow: hidden; }
 .barre-ligne .remplissage { height: 100%; background: var(--bouton); border-radius: 3px; }
 .barre-ligne .compte { min-width: 22px; opacity: 0.75; }
+
+/* ─── Film d'une partie ─────────────────────────────────── */
+.film { margin-bottom: 10px; }
+.film-grille {
+  display: grid; gap: 5px; padding: 5px; max-width: 280px; margin: 0 auto 10px;
+  background: var(--fond-plateau); border-radius: 6px;
+}
+.film-grille div {
+  aspect-ratio: 1; border-radius: 4px; background: var(--case-vide);
+  display: flex; align-items: center; justify-content: center; font-weight: 800;
+}
+.film input[type="range"] { width: 100%; accent-color: #f43f5e; cursor: pointer; }
+.film-commandes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 6px; }
+.film-commandes > button { padding: 7px 12px; font-size: 12.5px; min-width: 66px; }
+#film-coup { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ligne-film {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 0; font-size: 12.5px; line-height: 1.5; border-bottom: 1px solid var(--voile-fort);
+}
+.ligne-film button { padding: 7px 12px; font-size: 12.5px; }
 
 /* ─── Tableau des records d'objectif ────────────────────── */
 .tableau-records { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .tableau-records th, .tableau-records td {
-  padding: 5px 8px; text-align: center; border-bottom: 1px solid rgba(0,0,0,0.08);
+  padding: 5px 8px; text-align: center; border-bottom: 1px solid var(--voile-fort);
 }
 .tableau-records th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.65; }
 .tableau-records td { font-weight: 700; }
@@ -315,7 +391,7 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
 /* ─── Resultats de tests ────────────────────────────────── */
 .resultat-tests {
   margin-top: 10px; padding: 10px; border-radius: 6px;
-  background: rgba(0,0,0,0.07);
+  background: var(--voile-fort);
   font-family: Consolas, "Courier New", monospace;
   font-size: 11.5px; line-height: 1.6; white-space: pre-wrap;
   max-height: 280px; overflow-y: auto;
@@ -323,13 +399,15 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
 
 .resultat-tests .ok    { color: #2e7d32; font-weight: 700; }
 .resultat-tests .echec { color: #c62828; font-weight: 700; }
+.nuit .resultat-tests .ok    { color: #7ddc84; }
+.nuit .resultat-tests .echec { color: #ff8f8f; }
 
 /* ─── Bot ───────────────────────────────────────────────── */
 .info-bot {
   font-family: Consolas, "Courier New", monospace;
   font-size: 12px; line-height: 1.7;
   padding: 8px 10px; border-radius: 6px;
-  background: rgba(0,0,0,0.07);
+  background: var(--voile-fort);
 }
 
 .ligne-poids { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
@@ -376,8 +454,9 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
 
   <div class="barre">
     <div class="consigne">
-      Deplacements aux <b>fleches</b> du clavier &middot;
-      <kbd>Ctrl</kbd>+<kbd>Z</kbd> pour annuler &middot; balayage sur mobile
+      <span class="au-clavier">Déplacements aux <b>flèches</b> du clavier &middot;
+        <kbd>Ctrl</kbd>+<kbd>Z</kbd> pour annuler</span>
+      <span class="au-doigt">Balaie pour jouer</span>
     </div>
     <div class="groupe-boutons">
       <button id="btn-jeu" aria-expanded="false" aria-controls="panneau-jeu">Jeu</button>
@@ -390,8 +469,14 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
     </div>
   </div>
 
+  <!-- rappel du defi en cours -->
+  <div class="bandeau-defi cache" id="bandeau-defi">
+    <div class="textes"><b id="defi-nom"></b> <span id="defi-regle"></span><div id="defi-suivi"></div></div>
+    <button id="btn-quitter-defi">Quitter</button>
+  </div>
+
   <div class="plateau" id="plateau" role="grid" tabindex="0"
-       aria-label="Grille de jeu 2048. Utilisez les fleches directionnelles pour deplacer les tuiles."></div>
+       aria-label="Grille de jeu 2048. Utilise les flèches pour déplacer les tuiles."></div>
 
   <div class="stats">
     <div><div class="libelle">Coups</div><div class="valeur" id="stat-coups">0</div></div>
@@ -401,6 +486,15 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
 
   <!-- ─── Panneau Jeu ─── -->
   <div class="panneau cache" id="panneau-jeu">
+    <h2>Défi du jour</h2>
+    <div class="note premiere">Le même départ et les mêmes tuiles pour tout le monde, tirés de la date.
+      Un seul essai compté, sans annuler et sans le bot.</div>
+    <div class="resume" id="resume-jour"></div>
+    <div class="rangee"><button id="btn-jour">Jouer le défi du jour</button></div>
+
+    <h2 id="titre-defis">Défis</h2>
+    <div class="liste-defis" id="liste-defis"></div>
+
     <h2>Taille de la grille</h2>
     <div class="rangee" id="liste-tailles"></div>
 
@@ -408,7 +502,7 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
     <div class="rangee" id="liste-modes"></div>
 
     <div id="bloc-objectif">
-      <h2>Objectif a atteindre</h2>
+      <h2>Objectif à atteindre</h2>
       <div class="rangee" id="liste-objectifs"></div>
       <div class="note" id="note-objectif"></div>
     </div>
@@ -416,7 +510,7 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
     <h2>Records d'objectif</h2>
     <div id="zone-records"></div>
 
-    <h2>Verification</h2>
+    <h2>Vérification</h2>
     <div class="rangee">
       <button id="btn-tests">Lancer les tests</button>
     </div>
@@ -429,7 +523,7 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
 
   <!-- ─── Panneau Couleurs ─── -->
   <div class="panneau cache" id="panneau-couleurs">
-    <h2>Themes</h2>
+    <h2>Thèmes</h2>
     <div class="rangee" id="liste-themes"></div>
 
     <h2>Couleurs des tuiles</h2>
@@ -439,7 +533,7 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
     <div class="grille-couleurs" id="couleurs-plateau"></div>
 
     <div class="actions-panneau">
-      <button id="btn-reinitialiser-couleurs">Reinitialiser</button>
+      <button id="btn-reinitialiser-couleurs">Réinitialiser</button>
       <button id="btn-fermer-couleurs">Fermer</button>
     </div>
   </div>
@@ -455,7 +549,7 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
     <h2>Effet de fusion</h2>
     <div class="rangee" id="liste-fusions"></div>
 
-    <h2>Vitesse generale</h2>
+    <h2>Vitesse générale</h2>
     <div class="ligne-curseur">
       <input type="range" id="curseur-vitesse" min="0.4" max="2" step="0.1" value="1"
              aria-label="Vitesse des animations">
@@ -467,8 +561,8 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
     <div class="note" id="note-mouvement"></div>
 
     <div class="actions-panneau">
-      <button id="btn-apercu-anim">Apercu</button>
-      <button id="btn-reinitialiser-anim">Reinitialiser</button>
+      <button id="btn-apercu-anim">Aperçu</button>
+      <button id="btn-reinitialiser-anim">Réinitialiser</button>
       <button id="btn-fermer-anim">Fermer</button>
     </div>
   </div>
@@ -481,7 +575,7 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
     <h2>Filtrer par participation</h2>
     <div class="rangee" id="liste-filtres-bot"></div>
 
-    <h2>Resume</h2>
+    <h2>Résumé</h2>
     <div class="resume" id="resume-parties"></div>
 
     <h2>Progression des scores</h2>
@@ -489,6 +583,18 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
 
     <h2>Meilleure tuile atteinte</h2>
     <div class="barres" id="repartition"></div>
+
+    <h2>Revoir une partie</h2>
+    <div class="film cache" id="film">
+      <div class="film-grille" id="film-grille" aria-hidden="true"></div>
+      <input type="range" id="film-temps" min="0" max="1" step="1" value="0" aria-label="Moment de la partie">
+      <div class="film-commandes">
+        <button id="btn-film">Pause</button>
+        <div class="rangee" id="film-vitesses"></div>
+        <span id="film-coup"></span>
+      </div>
+    </div>
+    <div id="liste-films"></div>
 
     <div class="actions-panneau">
       <button id="btn-effacer-historique">Effacer l'historique</button>
@@ -500,15 +606,15 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
   <div class="panneau cache" id="panneau-bot">
     <h2>Pilotage automatique</h2>
     <div class="rangee">
-      <button id="btn-bascule-bot">Bot : arrete</button>
+      <button id="btn-bascule-bot">Bot : arrêté</button>
       <button id="btn-un-coup">Jouer un coup</button>
     </div>
-    <div class="note">Raccourci clavier : <kbd>B</kbd>. Vous reprenez la main a tout moment.</div>
+    <div class="note">Raccourci clavier : <kbd>B</kbd>. Tu reprends la main à tout moment.</div>
 
     <h2>Vitesse</h2>
     <div class="ligne-curseur">
       <input type="range" id="curseur-vitesse-bot" min="0" max="500" step="10" value="180"
-             aria-label="Delai entre deux coups du bot">
+             aria-label="Délai entre deux coups du bot">
       <span id="valeur-vitesse-bot">180 ms</span>
     </div>
 
@@ -516,17 +622,17 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
     <div class="rangee" id="liste-profondeurs"></div>
     <div class="note">
       En mode automatique, la profondeur augmente quand le plateau se remplit :
-      il reste alors peu de possibilites, donc la recherche coute moins cher.
+      il reste alors peu de possibilités, donc la recherche coûte moins cher.
     </div>
 
-    <h2>Fonction d'evaluation</h2>
+    <h2>Fonction d'évaluation</h2>
     <div class="rangee" id="liste-evaluations"></div>
     <div class="note" id="note-evaluation"></div>
 
-    <h2>Etat</h2>
-    <div class="info-bot" id="info-bot">Le bot n'a pas encore joue.</div>
+    <h2>État</h2>
+    <div class="info-bot" id="info-bot">Le bot n'a pas encore joué.</div>
 
-    <h2>Poids de l'evaluation</h2>
+    <h2>Poids de l'évaluation</h2>
     <div id="curseurs-poids"></div>
 
     <h2>Banc d'essai</h2>
@@ -535,35 +641,39 @@ button.actif { outline: 3px solid var(--texte); outline-offset: 1px; }
       <button id="btn-banc">Mesurer</button>
       <button id="btn-comparer">Comparer au champion</button>
       <button id="btn-champion">Sacrer champion</button>
-      <button id="btn-arreter-banc" disabled>Arreter</button>
+      <button id="btn-arreter-banc" disabled>Arrêter</button>
     </div>
     <div class="note">
-      Toutes les mesures utilisent les <b>memes graines aleatoires</b> : deux
-      reglages affrontent exactement les memes parties, ce qui rend la
+      Toutes les mesures utilisent les <b>mêmes graines aléatoires</b> : deux
+      réglages affrontent exactement les mêmes parties, ce qui rend la
       comparaison fiable malgre la chance.
     </div>
     <div class="resultat-tests cache" id="resultat-banc"></div>
 
-    <h2>Reglage automatique</h2>
+    <h2>Réglage automatique</h2>
     <div class="rangee">
       <button id="btn-optimiser">Optimiser les poids</button>
-      <button id="btn-arreter-optim" disabled>Arreter</button>
+      <button id="btn-arreter-optim" disabled>Arrêter</button>
     </div>
     <div class="note">
-      Descente de coordonnees : chaque poids est essaye plus haut et plus bas,
-      la meilleure valeur est conservee, et on recommence.
+      Descente de coordonnées : chaque poids est essayé plus haut et plus bas,
+      la meilleure valeur est conservée, et on recommence.
     </div>
     <div class="resultat-tests cache" id="resultat-optim"></div>
 
     <div class="actions-panneau">
-      <button id="btn-reinitialiser-bot">Reinitialiser les poids</button>
+      <button id="btn-reinitialiser-bot">Réinitialiser les poids</button>
       <button id="btn-fermer-bot">Fermer</button>
     </div>
   </div>
 
 </div>
 
-<script>
+<!-- Tout ce que le bot calcule, sans aucun contact avec la page. Ce bloc sert deux
+     fois : la page le lit comme un script ordinaire, et le bot en relance une copie a
+     cote (Web Worker) pour reflechir sans jamais figer l'affichage. Il ne doit donc
+     dependre ni du DOM ni du script suivant. -->
+<script id="cerveau">
 "use strict";
 
 /* ══════════════════════════════════════════════════════════
@@ -579,427 +689,6 @@ const CONFIG = {
 };
 
 const DIRECTIONS = ["gauche", "droite", "haut", "bas"];
-const VALEURS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048];
-
-/*
-  Les records sont separes en deux categories : les parties jouees
-  entierement a la main, et celles ou le bot a joue au moins un coup.
-  Melanger les deux rendrait le classement personnel sans interet.
-*/
-const CLES = {
-  record:     (t, bot) => "2048-record-" + (bot ? "bot-" : "") + t,
-  recordObj:  (t, o, bot) => "2048-objectif-" + (bot ? "bot-" : "") + t + "-" + o,
-  partie:     "2048-partie",
-  parties:    "2048-parties",
-  couleurs:   "2048-couleurs",
-  animations: "2048-animations",
-  reglagesJeu:"2048-jeu"
-};
-
-/*
-  Ecriture protegee : en navigation privee ou quand le quota est
-  atteint, setItem leve une exception. Sans garde, elle interromprait
-  la fonction appelante au milieu de son travail.
-*/
-function ecrire(cle, valeur) {
-  try { localStorage.setItem(cle, valeur); return true; }
-  catch (e) { return false; }
-}
-
-function lire(cle) {
-  try { return localStorage.getItem(cle); } catch (e) { return null; }
-}
-
-function effacer(cle) {
-  try { localStorage.removeItem(cle); } catch (e) {}
-}
-
-/* ══════════════════════════════════════════════════════════
-   2. COULEURS ET THEMES
-   ══════════════════════════════════════════════════════════ */
-const THEMES = {
-  "Classique": {
-    page: "#faf8ef", plateau: "#bbada0", caseVide: "#cdc1b4", texte: "#776e65",
-    tuiles: ["#eee4da","#ede0c8","#f2b179","#f59563","#f67c5f","#f65e3b",
-             "#edcf72","#edcc61","#edc850","#edc53f","#edc22e"],
-    super: "#3c3a32"
-  },
-  /* Sombre : la luminosite croit strictement a chaque palier et la teinte
-     tourne du bleu au vert puis a l'or. Les deux indices se cumulent, ce
-     qui garde deux valeurs voisines distinctes meme sur un ecran peu
-     contraste. Rampe calculee pour un rapport de contraste constant
-     (~1.21) entre valeurs consecutives : maximum atteignable sur 11 paliers. */
-  "Sombre": {
-    page: "#0f1218", plateau: "#1b202a", caseVide: "#252b36", texte: "#e8ebf0",
-    tuiles: ["#323944","#30495a","#1c5977","#166a7e","#187b73","#229046",
-             "#639d21","#aca01c","#eaa10f","#f3b692","#fbd35d"],
-    super: "#ffffff"
-  },
-  "Neon": {
-    page: "#0d0221", plateau: "#190b33", caseVide: "#241247", texte: "#f0e6ff",
-    tuiles: ["#2d1b4e","#3d2470","#ff2ec4","#ff45a0","#ff5c7c","#ff7a45",
-             "#ffb627","#c4f000","#4bf542","#00f0c8","#00d4ff"],
-    super: "#ffffff"
-  },
-  "Ocean": {
-    page: "#eef6fa", plateau: "#8fb8cc", caseVide: "#a9cadb", texte: "#2b4a5c",
-    tuiles: ["#dcedf5","#c3e0ee","#8ecae6","#5fb0d9","#3d9bcc","#2185b8",
-             "#1a6f9e","#146083","#0f4f6b","#0a3d54","#062c3d"],
-    super: "#001f2b"
-  },
-  "Foret": {
-    page: "#f4f7ee", plateau: "#a3b18a", caseVide: "#b8c4a3", texte: "#3a4a2f",
-    tuiles: ["#e9edd8","#dbe3c2","#c2d59b","#a7c46f","#8ab54a","#6fa233",
-             "#e8b04b","#e09b2d","#d4831c","#c06a12","#a8530b"],
-    super: "#2f3a25"
-  },
-  "Bonbon": {
-    page: "#fff5f8", plateau: "#f2c1d1", caseVide: "#f8d6e0", texte: "#6b3a4b",
-    tuiles: ["#ffe8f0","#ffd4e5","#ffb3d1","#ff8fbb","#ff6ba5","#ff4790",
-             "#c98bff","#a95cff","#8b3dff","#6b2ee6","#5020c4"],
-    super: "#2d0a4a"
-  }
-};
-
-const THEME_DEFAUT = "Classique";
-let themeActuel = THEME_DEFAUT;
-let palette = null;
-
-const ENCRE_SOMBRE = "#14161a";
-const ENCRE_CLAIRE = "#fbfaf7";
-
-/* Luminance relative, formule WCAG */
-function luminance(hex) {
-  const canaux = [1, 3, 5]
-    .map(i => parseInt(hex.substr(i, 2), 16) / 255)
-    .map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-  return 0.2126 * canaux[0] + 0.7152 * canaux[1] + 0.0722 * canaux[2];
-}
-
-function contraste(a, b) {
-  const la = luminance(a), lb = luminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
-
-/* Choisit l'encre qui donne le meilleur contraste sur ce fond. Un
-   simple seuil de luminance ne suffit pas : les couleurs de luminance
-   moyenne tombent du mauvais cote et deviennent illisibles. */
-function couleurTexte(fond) {
-  return contraste(fond, ENCRE_CLAIRE) >= contraste(fond, ENCRE_SOMBRE)
-    ? ENCRE_CLAIRE : ENCRE_SOMBRE;
-}
-
-function copierTheme(nom) {
-  const t = THEMES[nom];
-  return { page: t.page, plateau: t.plateau, caseVide: t.caseVide,
-           texte: t.texte, tuiles: t.tuiles.slice(), super: t.super };
-}
-
-function eclaircir(hex, pourcent) {
-  const n = parseInt(hex.slice(1), 16);
-  const aj = v => Math.max(0, Math.min(255, Math.round(v + 255 * pourcent / 100)));
-  const r = aj((n >> 16) & 255), g = aj((n >> 8) & 255), b = aj(n & 255);
-  return "#" + ((r << 16) | (g << 8) | b).toString(16).padStart(6, "0");
-}
-
-function appliquerPalette() {
-  const r = document.documentElement.style;
-  r.setProperty("--fond-page", palette.page);
-  r.setProperty("--fond-plateau", palette.plateau);
-  r.setProperty("--case-vide", palette.caseVide);
-  r.setProperty("--texte", palette.texte);
-  r.setProperty("--bouton", palette.plateau);
-  r.setProperty("--bouton-survol", eclaircir(palette.plateau, 12));
-
-  for (const tuile of tuiles) {
-    const el = elementDe(tuile);
-    if (el) habillerTuile(el, tuile.valeur);
-  }
-  ecrire(CLES.couleurs, JSON.stringify({ theme: themeActuel, palette }));
-}
-
-function fondDe(valeur) {
-  const i = VALEURS.indexOf(valeur);
-  return i === -1 ? palette.super : palette.tuiles[i];
-}
-
-function habillerTuile(el, valeur) {
-  const fond = fondDe(valeur);
-  el.style.background = fond;
-  el.style.color = couleurTexte(fond);
-  const chiffres = String(valeur).length;
-  const facteur = chiffres <= 2 ? 0.46 : chiffres === 3 ? 0.38
-                : chiffres === 4 ? 0.30 : 0.24;
-  el.style.fontSize = (tailleCase * facteur) + "px";
-  el.setAttribute("aria-label", "Tuile " + valeur);
-}
-
-function chargerCouleurs() {
-  try {
-    const d = JSON.parse(lire(CLES.couleurs));
-    if (d && d.palette && Array.isArray(d.palette.tuiles)
-        && d.palette.tuiles.length === VALEURS.length) {
-      themeActuel = d.theme || THEME_DEFAUT;
-      palette = d.palette;
-      return;
-    }
-  } catch (e) { /* donnees illisibles */ }
-  themeActuel = THEME_DEFAUT;
-  palette = copierTheme(THEME_DEFAUT);
-}
-
-/* ══════════════════════════════════════════════════════════
-   3. ANIMATIONS ET RETOURS
-   ══════════════════════════════════════════════════════════ */
-const GLISSEMENTS = {
-  "Classique":  { duree: 150, courbe: "cubic-bezier(0.25, 0.6, 0.35, 1)" },
-  "Rapide":     { duree:  80, courbe: "cubic-bezier(0.3, 0.7, 0.4, 1)" },
-  "Fluide":     { duree: 230, courbe: "cubic-bezier(0.22, 1, 0.36, 1)" },
-  "Rebond":     { duree: 300, courbe: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
-  "Souple":     { duree: 420, courbe: "cubic-bezier(0.16, 1, 0.3, 1)" },
-  "Instantane": { duree:   1, courbe: "linear" }
-};
-
-const APPARITIONS = {
-  "Zoom": "app-zoom", "Fondu": "app-fondu", "Rotation": "app-rotation",
-  "Chute": "app-chute", "Eclosion": "app-eclosion", "Aucune": null
-};
-
-const FUSIONS = {
-  "Pulsation": "fus-pulsation", "Eclat": "fus-eclat", "Secousse": "fus-secousse",
-  "Rotation": "fus-rotation", "Onde": "fus-onde", "Aucun": null
-};
-
-const CLASSES_ANIM = [...Object.values(APPARITIONS), ...Object.values(FUSIONS)].filter(Boolean);
-
-const ANIM_DEFAUT = {
-  glissement: "Classique", apparition: "Zoom", fusion: "Pulsation",
-  vitesse: 1, son: false, vibration: true
-};
-
-const ANIM_SOBRE = {
-  glissement: "Instantane", apparition: "Aucune", fusion: "Aucun",
-  vitesse: 1, son: false, vibration: true
-};
-
-let anim = { ...ANIM_DEFAUT };
-
-/* L'utilisateur a-t-il demande a son systeme de limiter les animations ? */
-function mouvementReduit() {
-  return !!(window.matchMedia
-         && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-}
-
-function dureeGlissement() {
-  return Math.max(1, Math.round(GLISSEMENTS[anim.glissement].duree / anim.vitesse));
-}
-
-function appliquerAnimations() {
-  const r = document.documentElement.style;
-  r.setProperty("--duree-glissement", dureeGlissement() + "ms");
-  r.setProperty("--courbe-glissement", GLISSEMENTS[anim.glissement].courbe);
-  r.setProperty("--duree-apparition", Math.round(180 / anim.vitesse) + "ms");
-  r.setProperty("--duree-fusion", Math.round(190 / anim.vitesse) + "ms");
-  ecrire(CLES.animations, JSON.stringify(anim));
-}
-
-function chargerAnimations() {
-  try {
-    const brut = lire(CLES.animations);
-    if (brut) {
-      const d = JSON.parse(brut);
-      // on ne garde que des valeurs reconnues : des reglages devenus
-      // obsoletes ne doivent pas casser le jeu
-      anim = {
-        glissement: GLISSEMENTS[d.glissement] ? d.glissement : ANIM_DEFAUT.glissement,
-        apparition: (d.apparition in APPARITIONS) ? d.apparition : ANIM_DEFAUT.apparition,
-        fusion:     (d.fusion in FUSIONS) ? d.fusion : ANIM_DEFAUT.fusion,
-        vitesse:    (typeof d.vitesse === "number" && d.vitesse >= 0.4 && d.vitesse <= 2)
-                      ? d.vitesse : ANIM_DEFAUT.vitesse,
-        son:        !!d.son,
-        vibration:  d.vibration !== false
-      };
-      return;
-    }
-  } catch (e) { /* reglages illisibles */ }
-
-  // Premiere visite : on respecte la preference systeme
-  anim = mouvementReduit() ? { ...ANIM_SOBRE } : { ...ANIM_DEFAUT };
-}
-
-/* ─── Son, genere sans aucun fichier ────────────────────── */
-let contexteAudio = null;
-
-function jouerSon(type, valeur) {
-  if (!anim.son) return;
-  try {
-    if (!contexteAudio) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      contexteAudio = new Ctx();
-    }
-    if (contexteAudio.state === "suspended") contexteAudio.resume();
-
-    const t = contexteAudio.currentTime;
-    const osc = contexteAudio.createOscillator();
-    const gain = contexteAudio.createGain();
-    osc.connect(gain);
-    gain.connect(contexteAudio.destination);
-
-    if (type === "fusion") {
-      // plus la tuile est grosse, plus la note est haute
-      const base = 180 + 42 * Math.log2(Math.max(2, valeur));
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(base, t);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.5, t + 0.07);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.10, t + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      osc.start(t); osc.stop(t + 0.18);
-    } else if (type === "fin") {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(320, t);
-      osc.frequency.exponentialRampToValueAtTime(110, t + 0.5);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.12, t + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
-      osc.start(t); osc.stop(t + 0.6);
-    } else if (type === "victoire") {
-      // petit arpege ascendant
-      [523, 659, 784, 1047].forEach((f, i) => {
-        const o = contexteAudio.createOscillator(), g = contexteAudio.createGain();
-        o.connect(g); g.connect(contexteAudio.destination);
-        o.type = "triangle";
-        o.frequency.setValueAtTime(f, t + i * 0.09);
-        g.gain.setValueAtTime(0.0001, t + i * 0.09);
-        g.gain.exponentialRampToValueAtTime(0.09, t + i * 0.09 + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.22);
-        o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.25);
-      });
-      osc.disconnect(); gain.disconnect();
-    }
-  } catch (e) { /* audio indisponible : le jeu continue sans */ }
-}
-
-/*
-  Sur un ordinateur, navigator.vibrate existe souvent mais l'appel est
-  refuse tant que l'utilisateur n'a pas touche la page, et chaque refus
-  s'inscrit en erreur dans la console. On reserve donc la vibration aux
-  appareils reellement tactiles, ce qui correspond de toute facon a son
-  seul usage utile.
-*/
-const APPAREIL_TACTILE = !!(window.matchMedia
-  && window.matchMedia("(pointer: coarse)").matches);
-
-function vibrer(duree) {
-  if (!anim.vibration || !APPAREIL_TACTILE) return;
-  try { if (navigator.vibrate) navigator.vibrate(duree); } catch (e) {}
-}
-
-/* ══════════════════════════════════════════════════════════
-   4. ETAT DU JEU
-   ══════════════════════════════════════════════════════════
-   Une tuile garde son identite d'un coup a l'autre : c'est ce qui
-   permet de l'animer en glissement. Chaque tuile porte aussi une
-   reference vers son element DOM (`el`), pour eviter une requete a
-   chaque acces.
-   ══════════════════════════════════════════════════════════ */
-let taille = 4;
-let mode = "libre";
-let objectif = 2048;
-
-let tuiles = [];
-let score = 0, record = 0, coups = 0;
-let prochainId = 1;
-let historique = [];
-let partiesJouees = [];
-let partieTerminee = false;
-let victoireAnnoncee = false;
-let animationEnCours = false;
-let objectifAtteintCettePartie = false;
-
-/* Vrai des que le bot a joue au moins un coup dans la partie en cours.
-   Une fois vrai, il le reste : la partie n'est plus « solo ». */
-let botAJoue = false;
-
-/* Bascule la partie en categorie « avec bot » et recharge le record
-   correspondant, pour que la comparaison reste dans la bonne categorie. */
-function marquerCoupDuBot() {
-  if (botAJoue) return;
-  botAJoue = true;
-  record = parseInt(lire(CLES.record(taille, true)) || "0", 10);
-  majInterface();
-  sauvegarderPartie();
-}
-
-const elConteneur = document.getElementById("conteneur");
-const elPlateau   = document.getElementById("plateau");
-const elScore     = document.getElementById("score");
-const elRecord    = document.getElementById("record");
-const elLibRecord = document.getElementById("libelle-record");
-const elCoups     = document.getElementById("stat-coups");
-const elMax       = document.getElementById("stat-max");
-const elParties   = document.getElementById("stat-parties");
-const elAnnonce   = document.getElementById("annonce");
-const btnAnnuler  = document.getElementById("btn-annuler");
-const btnNouvelle = document.getElementById("btn-nouvelle");
-
-let tailleCase = 100, ecart = 12;
-
-function annoncer(texte) { elAnnonce.textContent = texte; }
-
-/* ══════════════════════════════════════════════════════════
-   5. DIMENSIONS RESPONSIVES
-   ══════════════════════════════════════════════════════════ */
-function calculerDimensions() {
-  // la grille part apres la marge interieure du conteneur : on retire cette marge
-  // des deux cotes de l'ecran, sinon elle depasse a droite sur telephone
-  const marge = parseFloat(getComputedStyle(elConteneur).paddingLeft);
-  const largeurDispo = Math.min(document.documentElement.clientWidth - 2 * marge, CONFIG.largeurMax);
-  // le header Orbit fait partie du flux : sa hauteur est retiree de la place dispo
-  const entete = document.querySelector("orbit-header");
-  const hauteurDispo = window.innerHeight - 250 - (entete ? entete.offsetHeight : 0);
-  const cote = Math.max(200, Math.min(largeurDispo, hauteurDispo));
-
-  ecart = cote < 340 ? 8 : 12;
-  if (taille >= 6) ecart = Math.max(5, ecart - 4);
-  else if (taille === 5) ecart = Math.max(6, ecart - 2);
-
-  tailleCase = Math.floor((cote - (taille + 1) * ecart) / taille);
-  const coteReel = taille * tailleCase + (taille + 1) * ecart;
-
-  const r = document.documentElement.style;
-  r.setProperty("--taille-case", tailleCase + "px");
-  r.setProperty("--ecart", ecart + "px");
-  r.setProperty("--cote-plateau", coteReel + "px");
-}
-
-/* ══════════════════════════════════════════════════════════
-   6. LOGIQUE DE JEU
-   ══════════════════════════════════════════════════════════ */
-function casesLibres() {
-  const occupees = new Set(tuiles.map(t => t.ligne * taille + t.colonne));
-  const libres = [];
-  for (let l = 0; l < taille; l++)
-    for (let c = 0; c < taille; c++)
-      if (!occupees.has(l * taille + c)) libres.push({ ligne: l, colonne: c });
-  return libres;
-}
-
-function ajouterTuile() {
-  const libres = casesLibres();
-  if (libres.length === 0) return null;
-  const place = libres[Math.floor(Math.random() * libres.length)];
-  const tuile = {
-    id: prochainId++,
-    valeur: Math.random() < CONFIG.probabiliteQuatre ? 4 : 2,
-    ligne: place.ligne, colonne: place.colonne,
-    nouvelle: true
-  };
-  tuiles.push(tuile);
-  return tuile;
-}
-
 /* Position reelle d'une case selon son rang dans l'ordre de parcours */
 function coordonnees(direction, indexLigne, rang, n) {
   const dernier = (n || taille) - 1;
@@ -1011,1105 +700,47 @@ function coordonnees(direction, indexLigne, rang, n) {
   }
 }
 
-/* Regroupe une liste de tuiles par ligne ou colonne, la plus proche
-   du bord vise en premier */
-function lignesDeParcours(liste, n, direction) {
-  const lignes = [];
-  for (let i = 0; i < n; i++) {
-    let groupe;
-    if (direction === "gauche" || direction === "droite") {
-      groupe = liste.filter(t => t.ligne === i);
-      groupe.sort((a, b) => direction === "gauche" ? a.colonne - b.colonne : b.colonne - a.colonne);
-    } else {
-      groupe = liste.filter(t => t.colonne === i);
-      groupe.sort((a, b) => direction === "haut" ? a.ligne - b.ligne : b.ligne - a.ligne);
-    }
-    lignes.push({ index: i, groupe });
-  }
-  return lignes;
-}
-
-/*
-  ═══ LE CŒUR DU JEU ═══
-  Deplace et fusionne une liste de tuiles. Modifie les positions sur
-  place, marque les tuiles absorbees et note la valeur finale des
-  tuiles issues d'une fusion — sans l'appliquer, pour que l'affichage
-  puisse d'abord animer le glissement.
-
-  C'est la SEULE implementation des regles de deplacement : la partie
-  jouee et les tests utilisent tous les deux cette fonction.
-*/
-function appliquerMouvement(liste, n, direction) {
-  let aBouge = false, gain = 0;
-  const absorbees = [], fusionnees = [];
-
-  for (const { index, groupe } of lignesDeParcours(liste, n, direction)) {
-    let rang = 0, precedente = null;
-
-    for (const tuile of groupe) {
-      // Fusion : meme valeur, et la precedente n'a pas deja fusionne
-      if (precedente && precedente.valeur === tuile.valeur && !precedente.dejaFusionnee) {
-        tuile.cible = { ligne: precedente.ligne, colonne: precedente.colonne };
-        tuile.absorbee = true;
-        absorbees.push(tuile);
-
-        precedente.dejaFusionnee = true;
-        precedente.valeurFinale = precedente.valeur * 2;
-        fusionnees.push(precedente);
-
-        gain += precedente.valeurFinale;
-        aBouge = true;
-        precedente = null;   // une tuile ne fusionne qu'une fois par coup
-      } else {
-        const pos = coordonnees(direction, index, rang, n);
-        if (pos.ligne !== tuile.ligne || pos.colonne !== tuile.colonne) aBouge = true;
-        tuile.ligne = pos.ligne;
-        tuile.colonne = pos.colonne;
-        rang++;
-        precedente = tuile;
-      }
-    }
-  }
-  return { aBouge, gain, absorbees, fusionnees };
-}
-
-/* Joue un coup. Retourne false si rien ne bouge : dans ce cas l'etat
-   du jeu est laisse strictement intact. */
-function jouerCoup(direction) {
-  const etatAvant = capturerEtat();
-  const { aBouge, gain, absorbees, fusionnees } = appliquerMouvement(tuiles, taille, direction);
-
-  if (!aBouge) { restaurerEtat(etatAvant); return false; }
-
-  historique.push(etatAvant);
-  if (historique.length > CONFIG.tailleHistorique) historique.shift();
-
-  score += gain;
-  coups++;
-  if (score > record) {
-    record = score;
-    ecrire(CLES.record(taille, botAJoue), String(record));
-  }
-
-  animerCoup(absorbees, fusionnees, gain);
-  return true;
-}
-
-/* Version pure : y a-t-il encore un coup jouable sur cette grille ? */
-function coupPossibleGrille(grille) {
+/* ══════════════════════════════════════════════════════════
+   14. VERSION PURE (tests et futur bot)
+   ══════════════════════════════════════════════════════════
+   Simule un coup sur une grille de nombres, sans toucher a l'etat du
+   jeu et sans ajouter de nouvelle tuile. La taille est deduite de la
+   grille fournie.
+   ══════════════════════════════════════════════════════════ */
+function glisser(grille, direction) {
   const n = grille.length;
-  for (let l = 0; l < n; l++)
-    for (let c = 0; c < n; c++) {
-      const v = grille[l][c];
-      if (v === 0) return true;
-      if (c + 1 < n && grille[l][c + 1] === v) return true;
-      if (l + 1 < n && grille[l + 1][c] === v) return true;
-    }
-  return false;
-}
-
-function coupPossible() { return coupPossibleGrille(versGrille()); }
-
-function versGrille() {
-  const g = Array.from({ length: taille }, () => new Array(taille).fill(0));
-  for (const t of tuiles) g[t.ligne][t.colonne] = t.valeur;
-  return g;
-}
-
-function meilleureTuile() {
-  return tuiles.reduce((m, t) => Math.max(m, t.valeur), 0);
-}
-
-/* ─── Historique d'annulation ───────────────────────────── */
-function capturerEtat() {
-  return {
-    tuiles: tuiles.map(t => ({ id: t.id, valeur: t.valeur, ligne: t.ligne, colonne: t.colonne })),
-    score, coups, victoireAnnoncee
-  };
-}
-
-function restaurerEtat(etat) {
-  tuiles = etat.tuiles.map(t => ({ ...t }));   // sans reference DOM : dessiner() la recreera
-  score = etat.score;
-  coups = etat.coups;
-  victoireAnnoncee = etat.victoireAnnoncee;
-}
-
-function annuler() {
-  if (historique.length === 0 || animationEnCours) return;
-  // en mode objectif, la partie s'arrete a la cible : annuler apres coup
-  // permettrait de rejouer une partie deja comptabilisee
-  if (mode === "objectif" && objectifAtteintCettePartie) return;
-
-  restaurerEtat(historique.pop());
-  partieTerminee = false;
-  masquerSurimpression();
-  dessiner();
-  majInterface();
-  sauvegarderPartie();
-  annoncer("Coup annule. Score " + score + ".");
-}
-
-/* ══════════════════════════════════════════════════════════
-   7. AFFICHAGE ET ANIMATIONS
-   ══════════════════════════════════════════════════════════ */
-function transformation(ligne, colonne) {
-  const x = ecart + colonne * (tailleCase + ecart);
-  const y = ecart + ligne * (tailleCase + ecart);
-  return `translate(${x}px, ${y}px)`;
-}
-
-function dessinerFond() {
-  const existantes = elPlateau.querySelectorAll(".case-vide");
-  if (existantes.length === taille * taille) {
-    // meme nombre de cases : on se contente de les replacer
-    let i = 0;
-    for (let l = 0; l < taille; l++)
-      for (let c = 0; c < taille; c++)
-        existantes[i++].style.transform = transformation(l, c);
-    return;
-  }
-  existantes.forEach(e => e.remove());
-  for (let l = 0; l < taille; l++)
-    for (let c = 0; c < taille; c++) {
-      const div = document.createElement("div");
-      div.className = "case-vide";
-      div.style.transform = transformation(l, c);
-      elPlateau.appendChild(div);
-    }
-}
-
-function dessiner() {
-  elPlateau.querySelectorAll(".tuile").forEach(e => e.remove());
-  for (const tuile of tuiles) creerElement(tuile);
-}
-
-/* Replace les tuiles existantes sans les recreer ni les animer.
-   Utilise au redimensionnement : recreer tout le DOM y serait
-   inutile et ferait clignoter le plateau. */
-function repositionner() {
-  elPlateau.classList.add("sans-transition");
-  for (const tuile of tuiles) {
-    const el = elementDe(tuile);
-    if (!el) continue;
-    el.style.transform = transformation(tuile.ligne, tuile.colonne);
-    habillerTuile(el, tuile.valeur);
-  }
-  void elPlateau.offsetWidth;   // applique avant de reactiver les transitions
-  elPlateau.classList.remove("sans-transition");
-}
-
-function creerElement(tuile) {
-  const div = document.createElement("div");
-  div.className = "tuile";
-  div.dataset.id = tuile.id;
-  div.textContent = tuile.valeur;
-  div.setAttribute("role", "gridcell");
-  habillerTuile(div, tuile.valeur);
-  div.style.transform = transformation(tuile.ligne, tuile.colonne);
-
-  if (tuile.nouvelle) {
-    const classe = APPARITIONS[anim.apparition];
-    if (classe) div.classList.add(classe);
-    delete tuile.nouvelle;
-  }
-
-  // on retire la classe une fois l'animation finie, sinon elle ne
-  // pourrait plus etre rejouee sur la meme tuile
-  div.addEventListener("animationend", () => div.classList.remove(...CLASSES_ANIM));
-
-  elPlateau.appendChild(div);
-  tuile.el = div;   // reference gardee : evite une requete DOM par acces
-  return div;
-}
-
-function elementDe(tuile) {
-  if (tuile.el && tuile.el.isConnected) return tuile.el;
-  const el = elPlateau.querySelector('.tuile[data-id="' + tuile.id + '"]');
-  if (el) tuile.el = el;
-  return el;
-}
-
-/*
-  Attend la fin du glissement.
-  On ecoute `transitionend` plutot que de se fier a un minuteur : si
-  l'onglet passe en arriere-plan, les deux se desynchronisent. Un
-  minuteur de secours couvre le cas ou aucune transition ne se
-  declenche. Le premier des deux gagne, une seule fois.
-*/
-function aLaFinDuGlissement(suite) {
-  // Page masquee : aucune image n'est composee, donc `transitionend` ne
-  // se declenchera pas, et les minuteurs d'arriere-plan sont fortement
-  // brides. Il n'y a de toute facon aucune animation a regarder :
-  // on termine le coup immediatement.
-  if (document.hidden) { suite(); return; }
-
-  let fait = false;
-
-  const finir = () => {
-    if (fait) return;
-    fait = true;
-    clearTimeout(secours);
-    elPlateau.removeEventListener("transitionend", surTransition);
-    document.removeEventListener("visibilitychange", surVisibilite);
-    suite();
-  };
-
-  const surTransition = (e) => {
-    if (e.propertyName === "transform" && e.target.classList.contains("tuile")) finir();
-  };
-
-  // Si l'utilisateur quitte l'onglet pendant le glissement, on cloture
-  // tout de suite : sinon le coup resterait suspendu et le jeu figé
-  // jusqu'au retour, minuteur bride a l'appui.
-  const surVisibilite = () => { if (document.hidden) finir(); };
-
-  elPlateau.addEventListener("transitionend", surTransition);
-  document.addEventListener("visibilitychange", surVisibilite);
-  const secours = setTimeout(finir, dureeGlissement() + 90);
-}
-
-function animerCoup(absorbees, fusionnees, gain) {
-  animationEnCours = true;
-  majInterface();
-
-  // 1. glissement
-  for (const tuile of tuiles) {
-    const el = elementDe(tuile);
-    if (!el) continue;
-    const pos = tuile.absorbee
-      ? transformation(tuile.cible.ligne, tuile.cible.colonne)
-      : transformation(tuile.ligne, tuile.colonne);
-    if (tuile.absorbee) el.classList.add("absorbee");
-    el.style.transform = pos;
-  }
-
-  if (gain > 0) afficherGain(gain);
-
-  // 2. resolution des fusions, une fois le glissement termine
-  aLaFinDuGlissement(() => {
-    for (const tuile of absorbees) {
-      const el = elementDe(tuile);
-      if (el) el.remove();
-    }
-    tuiles = tuiles.filter(t => !t.absorbee);
-
-    let plusGrandeFusion = 0;
-    for (const tuile of fusionnees) {
-      tuile.valeur = tuile.valeurFinale;
-      plusGrandeFusion = Math.max(plusGrandeFusion, tuile.valeur);
-      const el = elementDe(tuile);
-      if (el) {
-        el.textContent = tuile.valeur;
-        habillerTuile(el, tuile.valeur);
-        const classe = FUSIONS[anim.fusion];
-        if (classe) {
-          el.classList.remove(...CLASSES_ANIM);
-          void el.offsetWidth;        // force le redemarrage de l'animation
-          el.classList.add(classe);
-        }
-      }
-    }
-
-    for (const t of tuiles) { delete t.dejaFusionnee; delete t.valeurFinale; delete t.cible; }
-
-    if (plusGrandeFusion > 0) {
-      jouerSon("fusion", plusGrandeFusion);
-      vibrer(plusGrandeFusion >= 128 ? 25 : 12);
-    }
-
-    const nouvelle = ajouterTuile();
-    if (nouvelle) creerElement(nouvelle);
-
-    animationEnCours = false;
-    majInterface();
-    sauvegarderPartie();
-    verifierFinDePartie();
-  });
-}
-
-function afficherGain(gain) {
-  const boite = elScore.parentElement;
-  const span = document.createElement("div");
-  span.className = "gain-score";
-  span.textContent = "+" + gain;
-  boite.appendChild(span);
-  setTimeout(() => span.remove(), 650);
-}
-
-function majInterface() {
-  elScore.textContent = score;
-  elRecord.textContent = record;
-  elCoups.textContent = coups;
-  elMax.textContent = meilleureTuile();
-  elParties.textContent = partiesJouees.length;
-  elLibRecord.textContent = "Record " + taille + "x" + taille + (botAJoue ? " (bot)" : "");
-  btnAnnuler.disabled = historique.length === 0 || animationEnCours
-                      || (mode === "objectif" && objectifAtteintCettePartie);
-}
-
-/* ══════════════════════════════════════════════════════════
-   8. FIN DE PARTIE
-   ══════════════════════════════════════════════════════════ */
-function verifierFinDePartie() {
-  const max = meilleureTuile();
-
-  // Mode objectif : la partie s'arrete des que la cible est atteinte
-  if (mode === "objectif" && max >= objectif) {
-    partieTerminee = true;
-    objectifAtteintCettePartie = true;
-    const cle = CLES.recordObj(taille, objectif, botAJoue);
-    const ancien = parseInt(lire(cle) || "0", 10);
-    const nouveauRecord = ancien === 0 || coups < ancien;
-    if (nouveauRecord) ecrire(cle, String(coups));
-
-    enregistrerPartie(true);
-    majInterface();
-    jouerSon("victoire");
-    vibrer([25, 60, 25]);
-    annoncer("Objectif " + objectif + " atteint en " + coups + " coups.");
-    afficherSurimpression("gagne", "Objectif atteint !",
-      objectif + " en <b>" + coups + " coups</b>" +
-      (nouveauRecord ? "<br>Nouveau record !" : "<br>Votre record : " + ancien + " coups"),
-      "Rejouer", true);
-    return;
-  }
-
-  // Mode libre : on signale 2048 une fois, sans arreter la partie
-  if (mode === "libre" && !victoireAnnoncee && max >= 2048) {
-    victoireAnnoncee = true;
-    sauvegarderPartie();
-    jouerSon("victoire");
-    vibrer([25, 60, 25]);
-    annoncer("Tuile 2048 atteinte.");
-    afficherSurimpression("gagne", "Gagne !", "Tuile 2048 atteinte", "Continuer", false);
-    return;
-  }
-
-  if (!coupPossible()) {
-    partieTerminee = true;
-    enregistrerPartie(false);
-    majInterface();
-    jouerSon("fin");
-    vibrer([40, 80, 40]);
-    annoncer("Partie terminee. Score " + score + ", meilleure tuile " + max + ".");
-    afficherSurimpression("perdu", "Partie terminee",
-      "Score : <b>" + score + "</b><br>Meilleure tuile : " + max +
-      " en " + coups + " coups", "Nouvelle partie", true);
-  }
-}
-
-function afficherSurimpression(type, titre, detailHtml, texteBouton, relancer) {
-  masquerSurimpression();
-  const div = document.createElement("div");
-  div.className = "surimpression " + type;
-  div.innerHTML = '<div class="titre">' + titre + '</div>' +
-                  '<div class="detail">' + detailHtml + '</div>';
-  const bouton = document.createElement("button");
-  bouton.textContent = texteBouton;
-  bouton.onclick = () => {
-    masquerSurimpression();
-    if (relancer) nouvellePartie(); else elPlateau.focus();
-  };
-  div.appendChild(bouton);
-  elPlateau.appendChild(div);
-  bouton.focus();
-}
-
-function masquerSurimpression() {
-  const s = elPlateau.querySelector(".surimpression");
-  if (s) s.remove();
-}
-
-/* ══════════════════════════════════════════════════════════
-   9. SAUVEGARDE
-   ══════════════════════════════════════════════════════════ */
-function sauvegarderPartie() {
-  if (partieTerminee) { effacer(CLES.partie); return; }
-  ecrire(CLES.partie, JSON.stringify({
-    taille, mode, objectif, score, coups, victoireAnnoncee, prochainId, botAJoue,
-    tuiles: tuiles.map(t => ({ id: t.id, valeur: t.valeur, ligne: t.ligne, colonne: t.colonne }))
-  }));
-}
-
-/* Recharge la partie interrompue. Retourne false si rien d'exploitable. */
-function reprendrePartie() {
-  let d;
-  try { d = JSON.parse(lire(CLES.partie)); } catch (e) { return false; }
-  if (!d || !Array.isArray(d.tuiles) || d.tuiles.length === 0) return false;
-  if (!CONFIG.taillesPossibles.includes(d.taille)) return false;
-
-  // coherence : toute tuile doit tenir dans la grille annoncee
-  const valide = d.tuiles.every(t =>
-    Number.isInteger(t.ligne) && Number.isInteger(t.colonne) &&
-    t.ligne >= 0 && t.ligne < d.taille && t.colonne >= 0 && t.colonne < d.taille &&
-    typeof t.valeur === "number" && t.valeur >= 2);
-  if (!valide) return false;
-
-  taille = d.taille;
-  mode = (d.mode === "objectif") ? "objectif" : "libre";
-  objectif = CONFIG.objectifsPossibles.includes(d.objectif) ? d.objectif : 2048;
-  score = d.score || 0;
-  coups = d.coups || 0;
-  victoireAnnoncee = !!d.victoireAnnoncee;
-  botAJoue = !!d.botAJoue;
-  tuiles = d.tuiles.map(t => ({ ...t }));
-  prochainId = d.prochainId || (Math.max(...tuiles.map(t => t.id)) + 1);
-  historique = [];
-  partieTerminee = false;
-  objectifAtteintCettePartie = false;
-  return true;
-}
-
-function chargerParties() {
-  try {
-    const d = JSON.parse(lire(CLES.parties));
-    partiesJouees = Array.isArray(d) ? d : [];
-  } catch (e) { partiesJouees = []; }
-}
-
-function enregistrerPartie(objectifAtteint) {
-  partiesJouees.push({
-    d: Date.now(), s: score, m: meilleureTuile(), c: coups,
-    t: taille, mode, obj: mode === "objectif" ? objectif : 0,
-    ok: !!objectifAtteint, bot: botAJoue
-  });
-  if (partiesJouees.length > CONFIG.maxParties)
-    partiesJouees = partiesJouees.slice(-CONFIG.maxParties);
-  ecrire(CLES.parties, JSON.stringify(partiesJouees));
-  effacer(CLES.partie);
-}
-
-function sauvegarderReglagesJeu() {
-  ecrire(CLES.reglagesJeu, JSON.stringify({ taille, mode, objectif }));
-}
-
-function chargerReglagesJeu() {
-  try {
-    const d = JSON.parse(lire(CLES.reglagesJeu));
-    if (d) {
-      if (CONFIG.taillesPossibles.includes(d.taille)) taille = d.taille;
-      if (d.mode === "objectif" || d.mode === "libre") mode = d.mode;
-      if (CONFIG.objectifsPossibles.includes(d.objectif)) objectif = d.objectif;
-    }
-  } catch (e) { /* valeurs par defaut */ }
-}
-
-/* ══════════════════════════════════════════════════════════
-   10. CONTROLES — FLECHES DU CLAVIER
-   ══════════════════════════════════════════════════════════ */
-const TOUCHES = {
-  ArrowLeft: "gauche", ArrowRight: "droite", ArrowUp: "haut", ArrowDown: "bas"
-};
-
-document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && (e.key === "z" || e.key === "Z")) { e.preventDefault(); annuler(); return; }
-  if (e.target.tagName === "INPUT") return;
-
-  // B : demarre ou arrete le bot
-  if (!e.ctrlKey && !e.altKey && (e.key === "b" || e.key === "B")) {
-    e.preventDefault(); basculerBot(); return;
-  }
-
-  const direction = TOUCHES[e.key];
-  if (!direction) return;
-  e.preventDefault();   // empeche le defilement de la page
-
-  // une fleche pendant que le bot joue : l'utilisateur reprend la main
-  if (botActif) arreterBot("Repris en main par le joueur.");
-  tenterCoup(direction);
-});
-
-function tenterCoup(direction) {
-  if (partieTerminee || animationEnCours) return;
-  jouerCoup(direction);
-}
-
-/* ─── Balayage tactile ──────────────────────────────────── */
-let departX = 0, departY = 0, balayageActif = false;
-const SEUIL_BALAYAGE = 25;
-
-elPlateau.addEventListener("touchstart", (e) => {
-  if (e.touches.length !== 1) return;
-  departX = e.touches[0].clientX;
-  departY = e.touches[0].clientY;
-  balayageActif = true;
-}, { passive: true });
-
-elPlateau.addEventListener("touchmove", (e) => {
-  if (balayageActif) e.preventDefault();
-}, { passive: false });
-
-elPlateau.addEventListener("touchend", (e) => {
-  if (!balayageActif) return;
-  balayageActif = false;
-  const dx = e.changedTouches[0].clientX - departX;
-  const dy = e.changedTouches[0].clientY - departY;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < SEUIL_BALAYAGE) return;
-  if (Math.abs(dx) > Math.abs(dy)) tenterCoup(dx > 0 ? "droite" : "gauche");
-  else                             tenterCoup(dy > 0 ? "bas" : "haut");
-});
-
-/* ══════════════════════════════════════════════════════════
-   11. PANNEAUX
-   ══════════════════════════════════════════════════════════ */
-const PANNEAUX = {
-  "panneau-jeu":        { bouton: "btn-jeu",        construire: () => construirePanneauJeu() },
-  "panneau-couleurs":   { bouton: "btn-couleurs",   construire: () => construirePanneauCouleurs() },
-  "panneau-animations": { bouton: "btn-animations", construire: () => construirePanneauAnim() },
-  "panneau-parties":    { bouton: "btn-parties",    construire: () => construirePanneauParties() },
-  "panneau-bot":        { bouton: "btn-bot",        construire: () => construirePanneauBot() }
-};
-
-function fermerTousLesPanneaux() {
-  for (const [id, def] of Object.entries(PANNEAUX)) {
-    document.getElementById(id).classList.add("cache");
-    document.getElementById(def.bouton).setAttribute("aria-expanded", "false");
-  }
-}
-
-/* Un seul panneau ouvert a la fois */
-function basculerPanneau(id) {
-  const cible = document.getElementById(id);
-  const ouvrir = cible.classList.contains("cache");
-  fermerTousLesPanneaux();
-  if (ouvrir) {
-    PANNEAUX[id].construire();
-    cible.classList.remove("cache");
-    document.getElementById(PANNEAUX[id].bouton).setAttribute("aria-expanded", "true");
-    // "start" plutot que "nearest" : sur une petite fenetre, un panneau
-    // partiellement visible ne declenchait aucun defilement et passait
-    // pour absent
-    cible.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-}
-
-for (const [id, def] of Object.entries(PANNEAUX))
-  document.getElementById(def.bouton).addEventListener("click", () => basculerPanneau(id));
-
-["btn-fermer-jeu", "btn-fermer-couleurs", "btn-fermer-anim", "btn-fermer-parties", "btn-fermer-bot"]
-  .forEach(id => document.getElementById(id).addEventListener("click", () => {
-    fermerTousLesPanneaux();
-    elPlateau.focus();
-  }));
-
-/* Rangee de boutons de choix mutuellement exclusifs */
-function rangeeChoix(conteneurId, options, valeurActive, auChoix) {
-  const conteneur = document.getElementById(conteneurId);
-  conteneur.innerHTML = "";
-  for (const opt of options) {
-    const b = document.createElement("button");
-    b.textContent = opt.libelle;
-    b.dataset.valeur = String(opt.valeur);
-    b.setAttribute("aria-pressed", opt.valeur === valeurActive ? "true" : "false");
-    if (opt.valeur === valeurActive) b.classList.add("actif");
-    b.onclick = () => {
-      conteneur.querySelectorAll("button").forEach(x => {
-        const actif = x.dataset.valeur === String(opt.valeur);
-        x.classList.toggle("actif", actif);
-        x.setAttribute("aria-pressed", actif ? "true" : "false");
-      });
-      auChoix(opt.valeur);
-    };
-    conteneur.appendChild(b);
-  }
-}
-
-/* ─── Panneau Jeu ───────────────────────────────────────── */
-function construirePanneauJeu() {
-  rangeeChoix("liste-tailles",
-    CONFIG.taillesPossibles.map(n => ({ libelle: n + " x " + n, valeur: n })),
-    taille,
-    (n) => {
-      if (n === taille) return;
-      taille = n;
-      sauvegarderReglagesJeu();
-      effacer(CLES.partie);        // la partie en cours ne vaut plus
-      record = parseInt(lire(CLES.record(taille, botAJoue)) || "0", 10);
-      calculerDimensions();
-      dessinerFond();
-      nouvellePartie();
-      construirePanneauJeu();
-      annoncer("Grille " + n + " sur " + n + ". Nouvelle partie.");
-    });
-
-  rangeeChoix("liste-modes",
-    [{ libelle: "Libre", valeur: "libre" }, { libelle: "Objectif", valeur: "objectif" }],
-    mode,
-    (m) => {
-      mode = m;
-      sauvegarderReglagesJeu();
-      document.getElementById("bloc-objectif").classList.toggle("cache", mode !== "objectif");
-      majNoteObjectif();
-      nouvellePartie();
-    });
-
-  rangeeChoix("liste-objectifs",
-    CONFIG.objectifsPossibles.map(o => ({ libelle: String(o), valeur: o })),
-    objectif,
-    (o) => { objectif = o; sauvegarderReglagesJeu(); majNoteObjectif(); nouvellePartie(); });
-
-  document.getElementById("bloc-objectif").classList.toggle("cache", mode !== "objectif");
-  majNoteObjectif();
-  construireTableauRecords();
-}
-
-function majNoteObjectif() {
-  const note = document.getElementById("note-objectif");
-  const solo = parseInt(lire(CLES.recordObj(taille, objectif, false)) || "0", 10);
-  const bot  = parseInt(lire(CLES.recordObj(taille, objectif, true))  || "0", 10);
-  note.innerHTML = "Atteindre " + objectif + " en un minimum de coups.<br>" +
-    "Solo : " + (solo > 0 ? "<b>" + solo + " coups</b>" : "aucun record") +
-    " &middot; avec bot : " + (bot > 0 ? "<b>" + bot + " coups</b>" : "aucun record");
-}
-
-/*
-  Deux tableaux distincts : les parties menees entierement a la main et
-  celles ou le bot est intervenu. Un record obtenu avec l'aide du bot
-  n'a pas la meme valeur qu'un record personnel.
-*/
-function construireTableauRecords() {
-  const zone = document.getElementById("zone-records");
-
-  const tableau = (avecBot) => {
-    let auMoinsUn = false;
-    const entete = "<tr><th>Grille</th><th>Score</th>" +
-      CONFIG.objectifsPossibles.map(o => "<th>" + o + "</th>").join("") + "</tr>";
-
-    const lignes = CONFIG.taillesPossibles.map(t => {
-      const sc = parseInt(lire(CLES.record(t, avecBot)) || "0", 10);
-      if (sc > 0) auMoinsUn = true;
-      const celluleScore = sc > 0
-        ? "<td>" + sc.toLocaleString("fr-FR") + "</td>"
-        : '<td class="vide">&mdash;</td>';
-
-      const cellules = CONFIG.objectifsPossibles.map(o => {
-        const r = parseInt(lire(CLES.recordObj(t, o, avecBot)) || "0", 10);
-        if (r > 0) auMoinsUn = true;
-        return r > 0 ? "<td>" + r + "</td>" : '<td class="vide">&mdash;</td>';
-      }).join("");
-
-      return "<tr><th>" + t + "x" + t + "</th>" + celluleScore + cellules + "</tr>";
-    }).join("");
-
-    return auMoinsUn
-      ? '<table class="tableau-records">' + entete + lignes + '</table>'
-      : '<div class="note">Rien d\'enregistre dans cette categorie.</div>';
-  };
-
-  zone.innerHTML =
-    '<div class="sous-titre">Parties solo</div>' + tableau(false) +
-    '<div class="sous-titre">Parties ou le bot est intervenu</div>' + tableau(true) +
-    '<div class="note">Colonne Score : meilleur score. Colonnes chiffrees : ' +
-    'nombre de coups pour atteindre l\'objectif, plus bas est meilleur.</div>';
-}
-
-/* ─── Panneau Couleurs ──────────────────────────────────── */
-function construirePanneauCouleurs() {
-  const liste = document.getElementById("liste-themes");
-  liste.innerHTML = "";
-  for (const nom of Object.keys(THEMES)) {
-    const b = document.createElement("button");
-    b.textContent = nom;
-    b.dataset.theme = nom;
-    b.setAttribute("aria-pressed", nom === themeActuel ? "true" : "false");
-    if (nom === themeActuel) b.classList.add("actif");
-    b.onclick = () => {
-      themeActuel = nom;
-      palette = copierTheme(nom);
-      appliquerPalette();
-      construirePanneauCouleurs();
-    };
-    liste.appendChild(b);
-  }
-
-  const grille = document.getElementById("couleurs-tuiles");
-  grille.innerHTML = "";
-  VALEURS.forEach((valeur, i) => {
-    grille.appendChild(champCouleur(String(valeur), palette.tuiles[i], (c) => {
-      palette.tuiles[i] = c; passerEnPersonnalise();
-    }));
-  });
-  grille.appendChild(champCouleur("4096+", palette.super, (c) => {
-    palette.super = c; passerEnPersonnalise();
-  }));
-
-  const pg = document.getElementById("couleurs-plateau");
-  pg.innerHTML = "";
-  for (const [libelle, cle] of [["Fond","page"],["Grille","plateau"],["Cases","caseVide"],["Texte","texte"]])
-    pg.appendChild(champCouleur(libelle, palette[cle], (c) => {
-      palette[cle] = c; passerEnPersonnalise();
-    }));
-}
-
-function passerEnPersonnalise() {
-  themeActuel = "Personnalise";
-  appliquerPalette();
-  document.querySelectorAll("#liste-themes button").forEach(b => {
-    b.classList.remove("actif");
-    b.setAttribute("aria-pressed", "false");
-  });
-}
-
-function champCouleur(libelle, valeur, auChangement) {
-  const bloc = document.createElement("div");
-  bloc.className = "champ-couleur";
-  const id = "coul-" + libelle.replace(/\W/g, "");
-  const lab = document.createElement("label");
-  lab.textContent = libelle;
-  lab.setAttribute("for", id);
-  const input = document.createElement("input");
-  input.type = "color";
-  input.id = id;
-  input.value = valeur;
-  input.addEventListener("input", () => auChangement(input.value));
-  bloc.appendChild(lab); bloc.appendChild(input);
-  return bloc;
-}
-
-document.getElementById("btn-reinitialiser-couleurs").addEventListener("click", () => {
-  themeActuel = THEME_DEFAUT;
-  palette = copierTheme(THEME_DEFAUT);
-  appliquerPalette();
-  construirePanneauCouleurs();
-});
-
-/* ─── Panneau Animations ────────────────────────────────── */
-function construirePanneauAnim() {
-  const en = (obj) => Object.keys(obj).map(k => ({ libelle: k, valeur: k }));
-
-  rangeeChoix("liste-glissements", en(GLISSEMENTS), anim.glissement,
-    (v) => { anim.glissement = v; appliquerAnimations(); apercuAnimations(); });
-  rangeeChoix("liste-apparitions", en(APPARITIONS), anim.apparition,
-    (v) => { anim.apparition = v; appliquerAnimations(); apercuAnimations(); });
-  rangeeChoix("liste-fusions", en(FUSIONS), anim.fusion,
-    (v) => { anim.fusion = v; appliquerAnimations(); apercuAnimations(); });
-
-  // deux bascules independantes : son et vibration
-  const retours = document.getElementById("liste-retours");
-  retours.innerHTML = "";
-  const bascule = (libelle, cle, apres) => {
-    const b = document.createElement("button");
-    const maj = () => {
-      b.textContent = libelle + " : " + (anim[cle] ? "oui" : "non");
-      b.classList.toggle("actif", !!anim[cle]);
-      b.setAttribute("aria-pressed", anim[cle] ? "true" : "false");
-    };
-    b.onclick = () => { anim[cle] = !anim[cle]; appliquerAnimations(); maj(); if (apres) apres(); };
-    maj();
-    retours.appendChild(b);
-  };
-  bascule("Son", "son", () => { if (anim.son) jouerSon("fusion", 16); });
-  bascule("Vibration", "vibration", () => { if (anim.vibration) vibrer(20); });
-
-  const curseur = document.getElementById("curseur-vitesse");
-  curseur.value = anim.vitesse;
-  document.getElementById("valeur-vitesse").textContent = "x" + anim.vitesse.toFixed(1);
-
-  const note = document.getElementById("note-mouvement");
-  const messages = [];
-  if (mouvementReduit())
-    messages.push("Votre systeme demande de limiter les animations : le jeu a demarre sans effets.");
-  if (!APPAREIL_TACTILE)
-    messages.push("La vibration ne s'applique qu'aux appareils tactiles.");
-  note.textContent = messages.join(" ");
-}
-
-document.getElementById("curseur-vitesse").addEventListener("input", (e) => {
-  anim.vitesse = parseFloat(e.target.value);
-  document.getElementById("valeur-vitesse").textContent = "x" + anim.vitesse.toFixed(1);
-  appliquerAnimations();
-});
-
-document.getElementById("curseur-vitesse").addEventListener("change", apercuAnimations);
-
-/* Rejoue les effets sur les tuiles presentes, pour juger d'un reglage
-   sans avoir a jouer un coup */
-function apercuAnimations() {
-  if (animationEnCours) return;
-  const classeApp = APPARITIONS[anim.apparition];
-  const classeFus = FUSIONS[anim.fusion];
-  [...elPlateau.querySelectorAll(".tuile")].forEach((el, i) => {
-    el.classList.remove(...CLASSES_ANIM);
-    void el.offsetWidth;
-    const classe = (i % 2 === 0) ? classeApp : classeFus;
-    if (classe) el.classList.add(classe);
-  });
-}
-
-document.getElementById("btn-apercu-anim").addEventListener("click", apercuAnimations);
-
-document.getElementById("btn-reinitialiser-anim").addEventListener("click", () => {
-  anim = { ...ANIM_DEFAUT };
-  appliquerAnimations();
-  construirePanneauAnim();
-  apercuAnimations();
-});
-
-/* ─── Panneau Parties ───────────────────────────────────── */
-let filtreTaille = 0;      // 0 = toutes les tailles
-let filtreBot = "tout";    // "tout" | "solo" | "bot"
-
-function partiesFiltrees() {
-  return partiesJouees.filter(p =>
-    (filtreTaille === 0 || p.t === filtreTaille) &&
-    (filtreBot === "tout" || (filtreBot === "bot" ? !!p.bot : !p.bot)));
-}
-
-function construirePanneauParties() {
-  // filtres : seulement les tailles reellement jouees
-  const taillesJouees = [...new Set(partiesJouees.map(p => p.t))].sort((a, b) => a - b);
-  if (filtreTaille !== 0 && !taillesJouees.includes(filtreTaille)) filtreTaille = 0;
-
-  rangeeChoix("liste-filtres",
-    [{ libelle: "Toutes", valeur: 0 }]
-      .concat(taillesJouees.map(t => ({ libelle: t + " x " + t, valeur: t }))),
-    filtreTaille,
-    (v) => { filtreTaille = v; majAffichageParties(); });
-
-  const nbSolo = partiesJouees.filter(p => !p.bot).length;
-  const nbBot  = partiesJouees.filter(p => !!p.bot).length;
-
-  rangeeChoix("liste-filtres-bot",
-    [{ libelle: "Tout (" + partiesJouees.length + ")", valeur: "tout" },
-     { libelle: "Solo (" + nbSolo + ")", valeur: "solo" },
-     { libelle: "Avec bot (" + nbBot + ")", valeur: "bot" }],
-    filtreBot,
-    (v) => { filtreBot = v; majAffichageParties(); });
-
-  majAffichageParties();
-}
-
-function majAffichageParties() {
-  const parties = partiesFiltrees();
-  const n = parties.length;
-  const scores = parties.map(p => p.s);
-  const meilleur = n ? Math.max(...scores) : 0;
-  const moyen = n ? Math.round(scores.reduce((a, b) => a + b, 0) / n) : 0;
-  const maxTuile = n ? Math.max(...parties.map(p => p.m)) : 0;
-  const coupsTotal = parties.reduce((a, p) => a + p.c, 0);
-
-  document.getElementById("resume-parties").innerHTML = [
-    ["Parties", n], ["Meilleur score", meilleur], ["Score moyen", moyen],
-    ["Meilleure tuile", maxTuile], ["Coups joues", coupsTotal]
-  ].map(([l, v]) =>
-    '<div><div class="libelle">' + l + '</div><div class="valeur">' + v + '</div></div>'
-  ).join("");
-
-  const libTaille = filtreTaille === 0 ? "toutes tailles" : filtreTaille + "x" + filtreTaille;
-  const libBot = filtreBot === "tout" ? "solo et bot"
-               : filtreBot === "solo" ? "solo uniquement" : "avec bot";
-  document.getElementById("zone-courbe").innerHTML =
-    dessinerCourbe(scores.slice(-60), libTaille + ", " + libBot);
-
-  const comptes = new Map();
-  for (const p of parties) comptes.set(p.m, (comptes.get(p.m) || 0) + 1);
-  const cles = [...comptes.keys()].sort((a, b) => a - b);
-  const maxCompte = cles.length ? Math.max(...cles.map(k => comptes.get(k))) : 1;
-
-  document.getElementById("repartition").innerHTML = cles.length
-    ? cles.map(k =>
-        '<div class="barre-ligne"><span class="etiquette">' + k + '</span>' +
-        '<span class="piste"><span class="remplissage" style="width:' +
-        (comptes.get(k) / maxCompte * 100) + '%"></span></span>' +
-        '<span class="compte">' + comptes.get(k) + '</span></div>').join("")
-    : '<div class="note">Aucune partie terminee pour cette selection.</div>';
-}
-
-/* Courbe des scores, en SVG pur : aucune librairie */
-function dessinerCourbe(scores, sousTitre) {
-  if (scores.length < 2)
-    return '<div class="note">Il faut au moins deux parties terminees pour tracer une courbe.</div>';
-
-  const L = 440, H = 130, marge = 10, margeBas = 18;
-  const max = Math.max(...scores);
-  const pointX = i => marge + i * (L - 2 * marge) / (scores.length - 1);
-  const pointY = s => H - margeBas - (s / (max || 1)) * (H - marge - margeBas);
-
-  const points = scores.map((s, i) => pointX(i).toFixed(1) + "," + pointY(s).toFixed(1)).join(" ");
-  const zone = marge + "," + (H - margeBas) + " " + points + " " +
-               pointX(scores.length - 1).toFixed(1) + "," + (H - margeBas);
-  const moyenne = scores.reduce((a, b) => a + b, 0) / scores.length;
-  const yMoy = pointY(moyenne).toFixed(1);
-
-  return '<svg class="courbe" viewBox="0 0 ' + L + ' ' + H + '" preserveAspectRatio="none" ' +
-    'role="img" aria-label="Progression des scores sur ' + scores.length + ' parties, ' +
-    'maximum ' + max + ', moyenne ' + Math.round(moyenne) + '">' +
-    '<polygon class="zone" points="' + zone + '"/>' +
-    '<line class="repere" x1="' + marge + '" y1="' + yMoy + '" x2="' + (L - marge) + '" y2="' + yMoy + '"/>' +
-    '<polyline points="' + points + '"/>' +
-    '<text x="' + marge + '" y="' + (H - 4) + '">' + scores.length + ' parties &middot; ' + sousTitre + '</text>' +
-    '<text x="' + (L - marge) + '" y="' + (H - 4) + '" text-anchor="end">' +
-      'max ' + max + ' &middot; moyenne ' + Math.round(moyenne) + '</text>' +
-    '</svg>';
-}
-
-document.getElementById("btn-effacer-historique").addEventListener("click", () => {
-  partiesJouees = [];
-  filtreTaille = 0;
-  effacer(CLES.parties);
-  construirePanneauParties();
-  majInterface();
-});
-
-/* ══════════════════════════════════════════════════════════
-   12. TESTS AUTOMATISES
-   ══════════════════════════════════════════════════════════ */
-
-/*
-  Rejoue un coup en passant par `appliquerMouvement`, c'est-a-dire par
-  le code reellement utilise pendant une partie, et renvoie le
-  resultat sous forme de grille de nombres. Permet de comparer le
-  moteur du jeu a la version pure `glisser`.
-*/
-function simulerAvecTuiles(grille, direction) {
-  const n = grille.length;
-  const liste = [];
-  let id = 1;
-  for (let l = 0; l < n; l++)
-    for (let c = 0; c < n; c++)
-      if (grille[l][c]) liste.push({ id: id++, valeur: grille[l][c], ligne: l, colonne: c });
-
-  const r = appliquerMouvement(liste, n, direction);
-
   const sortie = Array.from({ length: n }, () => new Array(n).fill(0));
-  for (const t of liste) {
-    if (t.absorbee) continue;
-    sortie[t.ligne][t.colonne] = t.valeurFinale || t.valeur;
-  }
-  return { grille: sortie, gain: r.gain, aBouge: r.aBouge };
-}
+  let gain = 0, aBouge = false;
 
-/* Grille aleatoire plausible : cases vides et puissances de deux */
-function grilleAleatoire(n) {
-  const g = Array.from({ length: n }, () => new Array(n).fill(0));
-  for (let l = 0; l < n; l++)
-    for (let c = 0; c < n; c++) {
-      const d = Math.random();
-      if (d < 0.35) g[l][c] = 0;
-      else g[l][c] = Math.pow(2, 1 + Math.floor(Math.random() * 6));
+  for (let i = 0; i < n; i++) {
+    const valeurs = [];
+    for (let j = 0; j < n; j++) {
+      const pos = coordonnees(direction, i, j, n);
+      const v = grille[pos.ligne][pos.colonne];
+      if (v !== 0) valeurs.push(v);
     }
-  return g;
-}
 
-function lancerTests() {
-  const resultats = [];
-  const verifier = (nom, obtenu, attendu) => {
-    const o = JSON.stringify(obtenu), a = JSON.stringify(attendu);
-    resultats.push({ nom, ok: o === a, obtenu: o, attendu: a });
-  };
-
-  const L = (...lignes) => lignes.map(l => l.slice());
-  const Z4 = [[0,0,0,0],[0,0,0,0],[0,0,0,0]];
-
-  // ─── Fusions simples ───
-  verifier("[2,2,4,4] gauche", glisser(L([2,2,4,4], ...Z4), "gauche").grille[0], [4,8,0,0]);
-  verifier("[2,2,4,4] droite", glisser(L([2,2,4,4], ...Z4), "droite").grille[0], [0,0,4,8]);
-  verifier("[4,4,4,4] gauche : deux fusions distinctes",
-    glisser(L([4,4,4,4], ...Z4), "gauche").grille[0], [8,8,0,0]);
-  verifier("[2,2,2,2] gauche", glisser(L([2,2,2,2], ...Z4), "gauche").grille[0], [4,4,0,0]);
-
-  // ─── Pas de double fusion ───
-  verifier("[2,2,2,0] gauche : fusion du cote pousse",
-    glisser(L([2,2,2,0], ...Z4), "gauche").grille[0], [4,2,0,0]);
-  verifier("[2,2,2,0] droite : symetrique",
-    glisser(L([2,2,2,0], ...Z4), "droite").grille[0], [0,0,2,4]);
-  verifier("[4,4,8,0] gauche : le 8 ne refusionne pas",
-    glisser(L([4,4,8,0], ...Z4), "gauche").grille[0], [8,8,0,0]);
-
-  // ─── Glissement sans fusion ───
-  verifier("[0,0,0,2] gauche", glisser(L([0,0,0,2], ...Z4), "gauche").grille[0], [2,0,0,0]);
-  verifier("[2,0,0,2] gauche : fusion a distance",
-    glisser(L([2,0,0,2], ...Z4), "gauche").grille[0], [4,0,0,0]);
-  verifier("[0,2,0,4] droite", glisser(L([0,2,0,4], ...Z4), "droite").grille[0], [0,0,2,4]);
-
-  // ─── Coups invalides ───
-  verifier("[2,4,2,4] gauche : aucun mouvement",
-    glisser(L([2,4,2,4], ...Z4), "gauche").aBouge, false);
-  verifier("grille vide : aucun mouvement",
-    glisser(L([0,0,0,0], ...Z4), "haut").aBouge, false);
-  verifier("[4,2,0,0] gauche : deja compacte",
-    glisser(L([4,2,0,0], ...Z4), "gauche").aBouge, false);
-
-  // ─── Colonnes ───
-  const colonne = [[2,0,0,0],[2,0,0,0],[4,0,0,0],[4,0,0,0]];
-  verifier("colonne vers le haut", glisser(colonne, "haut").grille.map(l => l[0]), [4,8,0,0]);
-  verifier("colonne vers le bas",  glisser(colonne, "bas").grille.map(l => l[0]),  [0,0,4,8]);
-
-  // ─── Score ───
-  verifier("gain de [2,2,4,4] gauche", glisser(L([2,2,4,4], ...Z4), "gauche").gain, 12);
-  verifier("gain de [8,8,8,8] gauche", glisser(L([8,8,8,8], ...Z4), "gauche").gain, 32);
-  verifier("gain d'un simple glissement", glisser(L([0,0,0,2], ...Z4), "gauche").gain, 0);
-
-  // ─── Fin de partie ───
-  verifier("plateau plein sans fusion possible",
-    coupPossibleGrille([[2,4,2,4],[4,2,4,2],[2,4,2,4],[4,2,4,2]]), false);
-  verifier("plateau plein avec une fusion possible",
-    coupPossibleGrille([[2,4,2,4],[4,2,4,2],[2,4,2,4],[4,2,2,4]]), true);
-  verifier("plateau avec une case libre",
-    coupPossibleGrille([[2,4,2,4],[4,2,4,2],[2,4,2,4],[4,2,4,0]]), true);
-
-  // ─── Autres tailles ───
-  verifier("grille 3x3, [2,2,2] gauche",
-    glisser([[2,2,2],[0,0,0],[0,0,0]], "gauche").grille[0], [4,2,0]);
-  verifier("grille 5x5, [2,2,2,2,4] gauche",
-    glisser([[2,2,2,2,4],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]],
-            "gauche").grille[0], [4,4,4,0,0]);
-
-  // ─── Purete ───
-  const original = L([2,2,4,4], ...Z4);
-  const copie = JSON.stringify(original);
-  glisser(original, "gauche");
-  verifier("glisser() ne modifie pas la grille d'entree", JSON.stringify(original), copie);
-
-  /*
-    ─── Test croise : le moteur du jeu contre la version pure ───
-    Les regles existent en deux endroits : `appliquerMouvement`, qui
-    joue la partie, et `glisser`, sur laquelle portent les tests
-    ci-dessus. Sans cette comparaison, les deux pourraient diverger
-    sans qu'aucun test ne s'en apercoive.
-  */
-  let divergences = 0, comparaisons = 0, exemple = null;
-  for (const n of [3, 4, 5, 6]) {
-    for (let essai = 0; essai < 150; essai++) {
-      const g = grilleAleatoire(n);
-      for (const dir of DIRECTIONS) {
-        const a = glisser(g, dir);
-        const b = simulerAvecTuiles(g, dir);
-        comparaisons++;
-        if (JSON.stringify(a.grille) !== JSON.stringify(b.grille) ||
-            a.gain !== b.gain || a.aBouge !== b.aBouge) {
-          divergences++;
-          if (!exemple) exemple = { grille: g, dir, pur: a, moteur: b };
-        }
+    const compactee = [];
+    for (let k = 0; k < valeurs.length; k++) {
+      if (k + 1 < valeurs.length && valeurs[k] === valeurs[k + 1]) {
+        const fusion = valeurs[k] * 2;
+        compactee.push(fusion);
+        gain += fusion;
+        k++;   // tuile consommee : pas de double fusion
+      } else {
+        compactee.push(valeurs[k]);
       }
     }
+
+    for (let j = 0; j < n; j++) {
+      const pos = coordonnees(direction, i, j, n);
+      const v = compactee[j] || 0;
+      sortie[pos.ligne][pos.colonne] = v;
+      if (v !== grille[pos.ligne][pos.colonne]) aBouge = true;
+    }
   }
-  resultats.push({
-    nom: "test croise moteur/version pure (" + comparaisons + " comparaisons)",
-    ok: divergences === 0,
-    obtenu: divergences + " divergence(s)" + (exemple ? " ex. " + JSON.stringify(exemple) : ""),
-    attendu: "0 divergence"
-  });
-
-  const echecs = resultats.filter(r => !r.ok);
-  return { total: resultats.length, echecs: echecs.length, resultats };
+  return { grille: sortie, gain, aBouge };
 }
-
-document.getElementById("btn-tests").addEventListener("click", () => {
-  const zone = document.getElementById("resultat-tests");
-  const r = lancerTests();
-  const lignes = r.resultats.map(t => t.ok
-    ? '<span class="ok">OK  </span> ' + t.nom
-    : '<span class="echec">ECHEC</span> ' + t.nom +
-      '\n        obtenu ' + t.obtenu + '\n        attendu ' + t.attendu);
-  zone.innerHTML =
-    (r.echecs === 0
-      ? '<span class="ok">' + r.total + ' tests passes, aucun echec.</span>'
-      : '<span class="echec">' + r.echecs + ' echec(s) sur ' + r.total + ' tests.</span>') +
-    "\n\n" + lignes.join("\n");
-  zone.classList.remove("cache");
-});
 
 /* ══════════════════════════════════════════════════════════
    12 bis. LE BOT — recherche expectimax
@@ -2157,14 +788,8 @@ const POIDS_UTILISES = {
    score presque double. Le mode Gradient reste disponible : il a moins de
    poids a regler, donc plus de marge de progression via l'optimiseur. */
 let modeEvaluation = "criteres";
-let botActif = false;
-let vitesseBot = 180;          // ms entre deux coups
 let profondeurChoisie = 0;     // 0 = automatique
-let minuteurBot = null;
 let noeudsExplores = 0;
-let bancEnCours = false;
-let optimEnCours = false;
-let nbPartiesBanc = 25;
 
 /* Sous ce seuil, une branche est trop improbable pour meriter d'etre
    fouillee : on l'evalue directement. Remplace avantageusement une
@@ -2585,107 +1210,17 @@ function meilleurCoupPlateau(p) {
   return { direction: meilleure, note: meilleureNote, profondeur };
 }
 
-/* ─── Boucle de jeu du bot ──────────────────────────────── */
-const NOMS_DIRECTION = { gauche: "←", droite: "→", haut: "↑", bas: "↓" };
-
-function coupDuBot() {
-  const debut = performance.now();
-  noeudsExplores = 0;
-  const choix = meilleurCoup(versGrille());
-  const duree = performance.now() - debut;
-
-  if (!choix.direction) {
-    majInfoBot("Aucun coup possible.", choix, duree);
-    return false;
-  }
-
-  marquerCoupDuBot();   // la partie bascule en categorie « avec bot »
-  majInfoBot(null, choix, duree);
-  jouerCoup(choix.direction);
-  return true;
-}
-
-function majInfoBot(message, choix, duree) {
-  const el = document.getElementById("info-bot");
-  if (!el) return;
-  if (message) { el.textContent = message; return; }
-  el.innerHTML =
-    "coup choisi     " + NOMS_DIRECTION[choix.direction] + "  " + choix.direction + "\n" +
-    "profondeur      " + choix.profondeur +
-      (profondeurChoisie === 0 ? " (auto)" : " (fixee)") + "\n" +
-    "positions       " + noeudsExplores.toLocaleString("fr-FR") + "\n" +
-    "temps de calcul " + duree.toFixed(1) + " ms\n" +
-    "evaluation      " + choix.note.toFixed(1);
-  el.style.whiteSpace = "pre";
-}
-
-function boucleBot() {
-  if (!botActif) return;
-
-  if (partieTerminee) { arreterBot("Partie terminee."); return; }
-
-  // on attend la fin de l'animation en cours plutot que de la bousculer
-  if (animationEnCours) { minuteurBot = setTimeout(boucleBot, 20); return; }
-
-  if (!coupDuBot()) { arreterBot("Aucun coup possible."); return; }
-
-  minuteurBot = setTimeout(boucleBot, vitesseBot);
-}
-
-function demarrerBot() {
-  if (botActif || partieTerminee) return;
-  botActif = true;
-  elPlateau.classList.add("pilote-par-bot");
-  majBoutonBot();
-  annoncer("Bot demarre.");
-  boucleBot();
-}
-
-function arreterBot(raison) {
-  botActif = false;
-  clearTimeout(minuteurBot);
-  elPlateau.classList.remove("pilote-par-bot");
-  majBoutonBot();
-  if (raison) {
-    const el = document.getElementById("info-bot");
-    if (el) el.textContent = raison;
-  }
-  annoncer("Bot arrete.");
-}
-
-function basculerBot() { botActif ? arreterBot(null) : demarrerBot(); }
-
-function majBoutonBot() {
-  const b = document.getElementById("btn-bascule-bot");
-  if (!b) return;
-  b.textContent = "Bot : " + (botActif ? "en marche" : "arrete");
-  b.classList.toggle("actif", botActif);
-  b.setAttribute("aria-pressed", botActif ? "true" : "false");
-}
-
-/* ══════════════════════════════════════════════════════════
-   BANC D'ESSAI A GRAINES FIXES
-   ══════════════════════════════════════════════════════════
-   Le score d'une partie de 2048 est extremement bruyant : sur nos
-   premieres mesures, des reglages identiques donnaient des scores
-   allant de 7 000 a 40 000. Comparer deux configurations sur des
-   parties differentes ne prouve donc rien.
-
-   La parade : un generateur pseudo-aleatoire a graine. Chaque
-   configuration rejoue exactement les memes sequences de tuiles.
-   On ne compare plus deux echantillons du hasard, mais deux joueurs
-   sur les memes parties — et l'essentiel du bruit disparait.
-   ══════════════════════════════════════════════════════════ */
-
 /* xorshift32 : court, rapide, largement suffisant ici */
 function creerAlea(graine) {
   let s = (graine >>> 0) || 1;
-  return function () {
+  const tirer = () => {
     s ^= s << 13; s >>>= 0;
     s ^= s >>> 17;
     s ^= s << 5;  s >>>= 0;
     return s / 4294967296;
   };
+  tirer.etat = () => s;      // repartir de cet etat reprend la suite au meme point
+  return tirer;
 }
 
 const GRAINES = [];
@@ -2749,6 +1284,2347 @@ function simulerPartie(graine) {
   return { score, max: maxPlateau(p), coups, retention: coups ? dansCoin / coups : 0 };
 }
 
+/* ─── Configurations : capture et restauration ──────────── */
+function configActuelle() {
+  return { POIDS: { ...POIDS }, modeEvaluation, profondeurChoisie };
+}
+
+function appliquerConfig(cfg) {
+  POIDS = { ...cfg.POIDS };
+  modeEvaluation = cfg.modeEvaluation;
+  profondeurChoisie = cfg.profondeurChoisie;
+}
+
+/* Repond a une demande : le prochain coup, ou une partie entiere du banc d'essai.
+   Le reglage recu ne sert que le temps du calcul. */
+function repondre(demande) {
+  const avant = configActuelle();
+  appliquerConfig(demande.cfg);
+  try {
+    if (demande.type === "partie") return simulerPartie(demande.graine);
+    const debut = performance.now();
+    noeudsExplores = 0;
+    const choix = meilleurCoup(demande.grille);
+    return { ...choix, noeuds: noeudsExplores, duree: performance.now() - debut };
+  } finally { appliquerConfig(avant); }
+}
+
+/* Dans la copie qui tourne a cote, il n'y a pas de page : on attend les demandes. */
+if (typeof document === "undefined")
+  onmessage = (e) => postMessage({ numero: e.data.numero, reponse: repondre(e.data) });
+</script>
+
+<script>
+"use strict";
+
+
+const VALEURS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048];
+
+/*
+  Les records sont separes en deux categories : les parties jouees
+  entierement a la main, et celles ou le bot a joue au moins un coup.
+  Melanger les deux rendrait le classement personnel sans interet.
+*/
+const CLES = {
+  record:     (t, bot) => "2048-record-" + (bot ? "bot-" : "") + t,
+  recordObj:  (t, o, bot) => "2048-objectif-" + (bot ? "bot-" : "") + t + "-" + o,
+  partie:     (genre) => genre === "libre" ? "2048-partie" : "2048-partie-" + genre,
+  genre:      "2048-genre",      // ce qui etait a l'ecran : "libre", "jour" ou "defi"
+  jours:      "2048-jours",
+  defis:      "2048-defis",
+  parties:    "2048-parties",
+  couleurs:   "2048-couleurs",
+  animations: "2048-animations",
+  reglagesJeu:"2048-jeu"
+};
+
+/*
+  Ecriture protegee : en navigation privee ou quand le quota est
+  atteint, setItem leve une exception. Sans garde, elle interromprait
+  la fonction appelante au milieu de son travail.
+*/
+function ecrire(cle, valeur) {
+  try { localStorage.setItem(cle, valeur); return true; }
+  catch (e) { return false; }
+}
+
+function lire(cle) {
+  try { return localStorage.getItem(cle); } catch (e) { return null; }
+}
+
+function effacer(cle) {
+  try { localStorage.removeItem(cle); } catch (e) {}
+}
+
+/* ══════════════════════════════════════════════════════════
+   2. COULEURS ET THEMES
+   ══════════════════════════════════════════════════════════ */
+const THEMES = {
+  "Classique": {
+    page: "#faf8ef", plateau: "#bbada0", caseVide: "#cdc1b4", texte: "#776e65",
+    tuiles: ["#eee4da","#ede0c8","#f2b179","#f59563","#f67c5f","#f65e3b",
+             "#edcf72","#edcc61","#edc850","#edc53f","#edc22e"],
+    super: "#3c3a32"
+  },
+  /* Sombre : la luminosite croit strictement a chaque palier et la teinte
+     tourne du bleu au vert puis a l'or. Les deux indices se cumulent, ce
+     qui garde deux valeurs voisines distinctes meme sur un ecran peu
+     contraste. Rampe calculee pour un rapport de contraste constant
+     (~1.21) entre valeurs consecutives : maximum atteignable sur 11 paliers. */
+  "Sombre": {
+    page: "#0f1218", plateau: "#1b202a", caseVide: "#252b36", texte: "#e8ebf0",
+    tuiles: ["#323944","#30495a","#1c5977","#166a7e","#187b73","#229046",
+             "#639d21","#aca01c","#eaa10f","#f3b692","#fbd35d"],
+    super: "#ffffff"
+  },
+  /* Nuit : du prune au rose puis a l'orange, les deux couleurs du jeu sur le hub. */
+  "Nuit": {
+    page: "#0f0a12", plateau: "#1d1422", caseVide: "#291c30", texte: "#f5e9ef",
+    tuiles: ["#3b2a44","#54304f","#76305a","#9a3360","#c43a61","#f43f5e",
+             "#f8604f","#fa7a45","#fb923c","#fdb04e","#ffd166"],
+    super: "#fff1d6"
+  },
+  "Neon": {
+    page: "#0d0221", plateau: "#190b33", caseVide: "#241247", texte: "#f0e6ff",
+    tuiles: ["#2d1b4e","#3d2470","#ff2ec4","#ff45a0","#ff5c7c","#ff7a45",
+             "#ffb627","#c4f000","#4bf542","#00f0c8","#00d4ff"],
+    super: "#ffffff"
+  },
+  "Ocean": {
+    page: "#eef6fa", plateau: "#8fb8cc", caseVide: "#a9cadb", texte: "#2b4a5c",
+    tuiles: ["#dcedf5","#c3e0ee","#8ecae6","#5fb0d9","#3d9bcc","#2185b8",
+             "#1a6f9e","#146083","#0f4f6b","#0a3d54","#062c3d"],
+    super: "#001f2b"
+  },
+  "Foret": {
+    page: "#f4f7ee", plateau: "#a3b18a", caseVide: "#b8c4a3", texte: "#3a4a2f",
+    tuiles: ["#e9edd8","#dbe3c2","#c2d59b","#a7c46f","#8ab54a","#6fa233",
+             "#e8b04b","#e09b2d","#d4831c","#c06a12","#a8530b"],
+    super: "#2f3a25"
+  },
+  "Bonbon": {
+    page: "#fff5f8", plateau: "#f2c1d1", caseVide: "#f8d6e0", texte: "#6b3a4b",
+    tuiles: ["#ffe8f0","#ffd4e5","#ffb3d1","#ff8fbb","#ff6ba5","#ff4790",
+             "#c98bff","#a95cff","#8b3dff","#6b2ee6","#5020c4"],
+    super: "#2d0a4a"
+  }
+};
+
+/* Noms affiches. Les cles restent sans accent : elles sont deja dans les
+   reglages enregistres. */
+const NOMS_AFFICHES = {
+  Neon: "Néon", Ocean: "Océan", Foret: "Forêt",
+  Instantane: "Instantané", Eclosion: "Éclosion", Eclat: "Éclat"
+};
+const nomAffiche = (cle) => NOMS_AFFICHES[cle] || cle;
+
+const THEME_DEFAUT = "Classique";
+let themeActuel = THEME_DEFAUT;
+let palette = null;
+
+const ENCRE_SOMBRE = "#14161a";
+const ENCRE_CLAIRE = "#fbfaf7";
+
+/* Luminance relative, formule WCAG */
+function luminance(hex) {
+  const canaux = [1, 3, 5]
+    .map(i => parseInt(hex.substr(i, 2), 16) / 255)
+    .map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  return 0.2126 * canaux[0] + 0.7152 * canaux[1] + 0.0722 * canaux[2];
+}
+
+function contraste(a, b) {
+  const la = luminance(a), lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/* Choisit l'encre qui donne le meilleur contraste sur ce fond. Un
+   simple seuil de luminance ne suffit pas : les couleurs de luminance
+   moyenne tombent du mauvais cote et deviennent illisibles. */
+function couleurTexte(fond) {
+  return contraste(fond, ENCRE_CLAIRE) >= contraste(fond, ENCRE_SOMBRE)
+    ? ENCRE_CLAIRE : ENCRE_SOMBRE;
+}
+
+function copierTheme(nom) {
+  const t = THEMES[nom];
+  return { page: t.page, plateau: t.plateau, caseVide: t.caseVide,
+           texte: t.texte, tuiles: t.tuiles.slice(), super: t.super };
+}
+
+function eclaircir(hex, pourcent) {
+  const n = parseInt(hex.slice(1), 16);
+  const aj = v => Math.max(0, Math.min(255, Math.round(v + 255 * pourcent / 100)));
+  const r = aj((n >> 16) & 255), g = aj((n >> 8) & 255), b = aj(n & 255);
+  return "#" + ((r << 16) | (g << 8) | b).toString(16).padStart(6, "0");
+}
+
+function appliquerPalette() {
+  const r = document.documentElement.style;
+  r.setProperty("--fond-page", palette.page);
+  r.setProperty("--fond-plateau", palette.plateau);
+  r.setProperty("--case-vide", palette.caseVide);
+  r.setProperty("--texte", palette.texte);
+  // sur un fond sombre, un bouton de la couleur du plateau se perdrait dans la page
+  const nuit = luminance(palette.page) < 0.18;
+  document.documentElement.classList.toggle("nuit", nuit);
+  r.colorScheme = nuit ? "dark" : "light";
+  r.setProperty("--bouton", nuit ? eclaircir(palette.plateau, 9) : palette.plateau);
+  r.setProperty("--bouton-survol", eclaircir(palette.plateau, nuit ? 18 : 12));
+  // l'en-tete Orbit se teinte sur la page : on le rappelle une fois le fondu fini
+  setTimeout(() => {
+    const entete = document.querySelector("orbit-header");
+    if (entete && entete.refresh) entete.refresh();
+  }, 260);
+
+  for (const tuile of tuiles) {
+    const el = elementDe(tuile);
+    if (el) habillerTuile(el, tuile.valeur);
+  }
+  ecrire(CLES.couleurs, JSON.stringify({ theme: themeActuel, palette }));
+}
+
+function fondDe(valeur) {
+  const i = VALEURS.indexOf(valeur);
+  return i === -1 ? palette.super : palette.tuiles[i];
+}
+
+/* Taille du texte selon le nombre de chiffres, en part de la case */
+function tailleChiffres(valeur) {
+  const chiffres = String(valeur).length;
+  return chiffres <= 2 ? 0.46 : chiffres === 3 ? 0.38 : chiffres === 4 ? 0.30 : 0.24;
+}
+
+function habillerTuile(el, valeur) {
+  const fond = fondDe(valeur);
+  el.style.background = fond;
+  el.style.color = couleurTexte(fond);
+  el.style.fontSize = (tailleCase * tailleChiffres(valeur)) + "px";
+  el.setAttribute("aria-label", "Tuile " + valeur);
+}
+
+function chargerCouleurs() {
+  try {
+    const d = JSON.parse(lire(CLES.couleurs));
+    if (d && d.palette && Array.isArray(d.palette.tuiles)
+        && d.palette.tuiles.length === VALEURS.length) {
+      themeActuel = d.theme || THEME_DEFAUT;
+      palette = d.palette;
+      return;
+    }
+  } catch (e) { /* donnees illisibles */ }
+  themeActuel = THEME_DEFAUT;
+  palette = copierTheme(THEME_DEFAUT);
+}
+
+/* ══════════════════════════════════════════════════════════
+   3. ANIMATIONS ET RETOURS
+   ══════════════════════════════════════════════════════════ */
+const GLISSEMENTS = {
+  "Classique":  { duree: 150, courbe: "cubic-bezier(0.25, 0.6, 0.35, 1)" },
+  "Rapide":     { duree:  80, courbe: "cubic-bezier(0.3, 0.7, 0.4, 1)" },
+  "Fluide":     { duree: 230, courbe: "cubic-bezier(0.22, 1, 0.36, 1)" },
+  "Rebond":     { duree: 300, courbe: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+  "Souple":     { duree: 420, courbe: "cubic-bezier(0.16, 1, 0.3, 1)" },
+  "Instantane": { duree:   1, courbe: "linear" }
+};
+
+const APPARITIONS = {
+  "Zoom": "app-zoom", "Fondu": "app-fondu", "Rotation": "app-rotation",
+  "Chute": "app-chute", "Eclosion": "app-eclosion", "Aucune": null
+};
+
+const FUSIONS = {
+  "Pulsation": "fus-pulsation", "Eclat": "fus-eclat", "Secousse": "fus-secousse",
+  "Rotation": "fus-rotation", "Onde": "fus-onde", "Aucun": null
+};
+
+const CLASSES_ANIM = [...Object.values(APPARITIONS), ...Object.values(FUSIONS)].filter(Boolean);
+
+const ANIM_DEFAUT = {
+  glissement: "Classique", apparition: "Zoom", fusion: "Pulsation",
+  vitesse: 1, son: false, vibration: true
+};
+
+const ANIM_SOBRE = {
+  glissement: "Instantane", apparition: "Aucune", fusion: "Aucun",
+  vitesse: 1, son: false, vibration: true
+};
+
+let anim = { ...ANIM_DEFAUT };
+
+/* L'utilisateur a-t-il demande a son systeme de limiter les animations ? */
+function mouvementReduit() {
+  return !!(window.matchMedia
+         && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+function dureeGlissement() {
+  return Math.max(1, Math.round(GLISSEMENTS[anim.glissement].duree / anim.vitesse));
+}
+
+function appliquerAnimations() {
+  const r = document.documentElement.style;
+  r.setProperty("--duree-glissement", dureeGlissement() + "ms");
+  r.setProperty("--courbe-glissement", GLISSEMENTS[anim.glissement].courbe);
+  r.setProperty("--duree-apparition", Math.round(180 / anim.vitesse) + "ms");
+  r.setProperty("--duree-fusion", Math.round(190 / anim.vitesse) + "ms");
+  ecrire(CLES.animations, JSON.stringify(anim));
+}
+
+function chargerAnimations() {
+  try {
+    const brut = lire(CLES.animations);
+    if (brut) {
+      const d = JSON.parse(brut);
+      // on ne garde que des valeurs reconnues : des reglages devenus
+      // obsoletes ne doivent pas casser le jeu
+      anim = {
+        glissement: GLISSEMENTS[d.glissement] ? d.glissement : ANIM_DEFAUT.glissement,
+        apparition: (d.apparition in APPARITIONS) ? d.apparition : ANIM_DEFAUT.apparition,
+        fusion:     (d.fusion in FUSIONS) ? d.fusion : ANIM_DEFAUT.fusion,
+        vitesse:    (typeof d.vitesse === "number" && d.vitesse >= 0.4 && d.vitesse <= 2)
+                      ? d.vitesse : ANIM_DEFAUT.vitesse,
+        son:        !!d.son,
+        vibration:  d.vibration !== false
+      };
+      return;
+    }
+  } catch (e) { /* reglages illisibles */ }
+
+  // Premiere visite : on respecte la preference systeme
+  anim = mouvementReduit() ? { ...ANIM_SOBRE } : { ...ANIM_DEFAUT };
+}
+
+/* ─── Son, genere sans aucun fichier ────────────────────── */
+let contexteAudio = null;
+
+function jouerSon(type, valeur) {
+  if (!anim.son) return;
+  try {
+    if (!contexteAudio) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      contexteAudio = new Ctx();
+    }
+    if (contexteAudio.state === "suspended") contexteAudio.resume();
+
+    const t = contexteAudio.currentTime;
+    const osc = contexteAudio.createOscillator();
+    const gain = contexteAudio.createGain();
+    osc.connect(gain);
+    gain.connect(contexteAudio.destination);
+
+    if (type === "fusion") {
+      // plus la tuile est grosse, plus la note est haute
+      const base = 180 + 42 * Math.log2(Math.max(2, valeur));
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(base, t);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.5, t + 0.07);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.10, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.start(t); osc.stop(t + 0.18);
+    } else if (type === "fin") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(320, t);
+      osc.frequency.exponentialRampToValueAtTime(110, t + 0.5);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.12, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      osc.start(t); osc.stop(t + 0.6);
+    } else if (type === "victoire") {
+      // petit arpege ascendant
+      [523, 659, 784, 1047].forEach((f, i) => {
+        const o = contexteAudio.createOscillator(), g = contexteAudio.createGain();
+        o.connect(g); g.connect(contexteAudio.destination);
+        o.type = "triangle";
+        o.frequency.setValueAtTime(f, t + i * 0.09);
+        g.gain.setValueAtTime(0.0001, t + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.09, t + i * 0.09 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.22);
+        o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.25);
+      });
+      osc.disconnect(); gain.disconnect();
+    }
+  } catch (e) { /* audio indisponible : le jeu continue sans */ }
+}
+
+/*
+  Sur un ordinateur, navigator.vibrate existe souvent mais l'appel est
+  refuse tant que l'utilisateur n'a pas touche la page, et chaque refus
+  s'inscrit en erreur dans la console. On reserve donc la vibration aux
+  appareils reellement tactiles, ce qui correspond de toute facon a son
+  seul usage utile.
+*/
+const APPAREIL_TACTILE = !!(window.matchMedia
+  && window.matchMedia("(pointer: coarse)").matches);
+
+function vibrer(duree) {
+  if (!anim.vibration || !APPAREIL_TACTILE) return;
+  try { if (navigator.vibrate) navigator.vibrate(duree); } catch (e) {}
+}
+
+/* ══════════════════════════════════════════════════════════
+   4. ETAT DU JEU
+   ══════════════════════════════════════════════════════════
+   Une tuile garde son identite d'un coup a l'autre : c'est ce qui
+   permet de l'animer en glissement. Chaque tuile porte aussi une
+   reference vers son element DOM (`el`), pour eviter une requete a
+   chaque acces.
+   ══════════════════════════════════════════════════════════ */
+let taille = 4;
+let mode = "libre";
+let objectif = 2048;
+
+let tuiles = [];
+let score = 0, record = 0, coups = 0;
+let prochainId = 1;
+let historique = [];
+let partiesJouees = [];
+let partieTerminee = false;
+let victoireAnnoncee = false;
+let animationEnCours = false;
+let objectifAtteintCettePartie = false;
+
+/* Coup recu pendant une glissade : le dernier est garde et joue juste
+   apres. Une direction, ou "annuler". */
+let enAttente = null;
+
+/* Change a chaque nouvelle partie : une animation ou un calcul du bot
+   commence avant ne touche plus a la suivante. */
+let numeroPartie = 0;
+let demandeBot = 0;
+
+/* Le hasard d'une partie sort d'une graine. Avec elle et la suite des
+   coups (une lettre chacun), la partie se rejoue a l'identique.
+   film vaut null pour une partie commencee avant cette version. */
+let graine = 1, alea = creerAlea(1), film = "";
+const LETTRES = { gauche: "G", droite: "D", haut: "H", bas: "B" };
+const DIRECTION_DE = { G: "gauche", D: "droite", H: "haut", B: "bas" };
+const nouvelleGraine = () => Math.floor(Math.random() * 4294967296) || 1;
+
+/* Vrai des que le bot a joue au moins un coup dans la partie en cours.
+   Une fois vrai, il le reste : la partie n'est plus « solo ». */
+let botAJoue = false;
+
+/* Bascule la partie en categorie « avec bot » et recharge le record
+   correspondant, pour que la comparaison reste dans la bonne categorie. */
+function marquerCoupDuBot() {
+  if (botAJoue) return;
+  botAJoue = true;
+  record = parseInt(lire(CLES.record(taille, true)) || "0", 10);
+  majInterface();
+  sauvegarderPartie();
+}
+
+const elConteneur = document.getElementById("conteneur");
+const elPlateau   = document.getElementById("plateau");
+const elScore     = document.getElementById("score");
+const elRecord    = document.getElementById("record");
+const elLibRecord = document.getElementById("libelle-record");
+const elCoups     = document.getElementById("stat-coups");
+const elMax       = document.getElementById("stat-max");
+const elParties   = document.getElementById("stat-parties");
+const elAnnonce   = document.getElementById("annonce");
+const elBandeau   = document.getElementById("bandeau-defi");
+const btnAnnuler  = document.getElementById("btn-annuler");
+const btnNouvelle = document.getElementById("btn-nouvelle");
+
+let tailleCase = 100, ecart = 12;
+
+function annoncer(texte) { elAnnonce.textContent = texte; }
+
+/* ══════════════════════════════════════════════════════════
+   5. DIMENSIONS RESPONSIVES
+   ══════════════════════════════════════════════════════════ */
+function calculerDimensions() {
+  // la grille part apres la marge interieure du conteneur : on retire cette marge
+  // des deux cotes de l'ecran, sinon elle depasse a droite sur telephone
+  const marge = parseFloat(getComputedStyle(elConteneur).paddingLeft);
+  const largeurDispo = Math.min(document.documentElement.clientWidth, CONFIG.largeurMax) - 2 * marge;
+  // le header Orbit fait partie du flux : sa hauteur est retiree de la place dispo
+  const entete = document.querySelector("orbit-header");
+  const bandeau = elBandeau.offsetHeight ? elBandeau.offsetHeight + 10 : 0;
+  const hauteurDispo = window.innerHeight - 250 - (entete ? entete.offsetHeight : 0) - bandeau;
+  const cote = Math.max(200, Math.min(largeurDispo, hauteurDispo));
+
+  ecart = cote < 340 ? 8 : 12;
+  if (taille >= 6) ecart = Math.max(5, ecart - 4);
+  else if (taille === 5) ecart = Math.max(6, ecart - 2);
+
+  tailleCase = Math.floor((cote - (taille + 1) * ecart) / taille);
+  const coteReel = taille * tailleCase + (taille + 1) * ecart;
+
+  const r = document.documentElement.style;
+  r.setProperty("--taille-case", tailleCase + "px");
+  r.setProperty("--ecart", ecart + "px");
+  r.setProperty("--cote-plateau", coteReel + "px");
+}
+
+/* ══════════════════════════════════════════════════════════
+   6. LOGIQUE DE JEU
+   ══════════════════════════════════════════════════════════ */
+/* Tire la case et la valeur de la prochaine tuile. La partie jouee et son
+   film passent par ici : meme ordre de tirage, donc memes tuiles. */
+function tirerTuile(liste, n, hasard) {
+  const occupees = new Set(liste.map(t => t.ligne * n + t.colonne));
+  const libres = [];
+  for (let i = 0; i < n * n; i++) if (!occupees.has(i)) libres.push(i);
+  if (libres.length === 0) return null;
+  const place = libres[Math.floor(hasard() * libres.length)];
+  return { ligne: Math.floor(place / n), colonne: place % n,
+           valeur: hasard() < CONFIG.probabiliteQuatre ? 4 : 2 };
+}
+
+function ajouterTuile() {
+  const tiree = tirerTuile(tuiles, taille, alea);
+  if (!tiree) return null;
+  const tuile = { id: prochainId++, ...tiree, nouvelle: true };
+  tuiles.push(tuile);
+  return tuile;
+}
+
+/* Regroupe une liste de tuiles par ligne ou colonne, la plus proche
+   du bord vise en premier */
+function lignesDeParcours(liste, n, direction) {
+  const lignes = [];
+  for (let i = 0; i < n; i++) {
+    let groupe;
+    if (direction === "gauche" || direction === "droite") {
+      groupe = liste.filter(t => t.ligne === i);
+      groupe.sort((a, b) => direction === "gauche" ? a.colonne - b.colonne : b.colonne - a.colonne);
+    } else {
+      groupe = liste.filter(t => t.colonne === i);
+      groupe.sort((a, b) => direction === "haut" ? a.ligne - b.ligne : b.ligne - a.ligne);
+    }
+    lignes.push({ index: i, groupe });
+  }
+  return lignes;
+}
+
+/*
+  ═══ LE CŒUR DU JEU ═══
+  Deplace et fusionne une liste de tuiles. Modifie les positions sur
+  place, marque les tuiles absorbees et note la valeur finale des
+  tuiles issues d'une fusion — sans l'appliquer, pour que l'affichage
+  puisse d'abord animer le glissement.
+
+  C'est la SEULE implementation des regles de deplacement : la partie
+  jouee et les tests utilisent tous les deux cette fonction.
+*/
+function appliquerMouvement(liste, n, direction) {
+  let aBouge = false, gain = 0;
+  const absorbees = [], fusionnees = [];
+
+  for (const { index, groupe } of lignesDeParcours(liste, n, direction)) {
+    let rang = 0, precedente = null;
+
+    for (const tuile of groupe) {
+      // Fusion : meme valeur, et la precedente n'a pas deja fusionne
+      if (precedente && precedente.valeur === tuile.valeur && !precedente.dejaFusionnee) {
+        tuile.cible = { ligne: precedente.ligne, colonne: precedente.colonne };
+        tuile.absorbee = true;
+        absorbees.push(tuile);
+
+        precedente.dejaFusionnee = true;
+        precedente.valeurFinale = precedente.valeur * 2;
+        fusionnees.push(precedente);
+
+        gain += precedente.valeurFinale;
+        aBouge = true;
+        precedente = null;   // une tuile ne fusionne qu'une fois par coup
+      } else {
+        const pos = coordonnees(direction, index, rang, n);
+        if (pos.ligne !== tuile.ligne || pos.colonne !== tuile.colonne) aBouge = true;
+        tuile.ligne = pos.ligne;
+        tuile.colonne = pos.colonne;
+        rang++;
+        precedente = tuile;
+      }
+    }
+  }
+  return { aBouge, gain, absorbees, fusionnees };
+}
+
+/* Joue un coup. Retourne false si rien ne bouge : dans ce cas l'etat
+   du jeu est laisse strictement intact. */
+function jouerCoup(direction) {
+  const etatAvant = capturerEtat();
+  const { aBouge, gain, absorbees, fusionnees } = appliquerMouvement(tuiles, taille, direction);
+
+  if (!aBouge) { restaurerEtat(etatAvant); return false; }
+
+  demandeBot++;                  // un calcul du bot en route ne vaut plus
+  // pour pouvoir rejouer la glissade a l'envers
+  etatAvant.absorbees = absorbees.map(t => ({ id: t.id, ligne: t.cible.ligne, colonne: t.cible.colonne }));
+  if (film !== null) film += LETTRES[direction];
+  historique.push(etatAvant);
+  if (historique.length > CONFIG.tailleHistorique) historique.shift();
+
+  score += gain;
+  coups++;
+  if (score > record) {
+    record = score;
+    ecrire(CLES.record(taille, botAJoue), String(record));
+  }
+
+  animerCoup(absorbees, fusionnees, gain);
+  return true;
+}
+
+/* Version pure : y a-t-il encore un coup jouable sur cette grille ? */
+function coupPossibleGrille(grille) {
+  const n = grille.length;
+  for (let l = 0; l < n; l++)
+    for (let c = 0; c < n; c++) {
+      const v = grille[l][c];
+      if (v === 0) return true;
+      if (c + 1 < n && grille[l][c + 1] === v) return true;
+      if (l + 1 < n && grille[l + 1][c] === v) return true;
+    }
+  return false;
+}
+
+function coupPossible() { return coupPossibleGrille(versGrille()); }
+
+function versGrille() {
+  const g = Array.from({ length: taille }, () => new Array(taille).fill(0));
+  for (const t of tuiles) g[t.ligne][t.colonne] = t.valeur;
+  return g;
+}
+
+function meilleureTuile() {
+  return tuiles.reduce((m, t) => Math.max(m, t.valeur), 0);
+}
+
+/* ─── Historique d'annulation ───────────────────────────── */
+function capturerEtat() {
+  return {
+    tuiles: tuiles.map(t => ({ id: t.id, valeur: t.valeur, ligne: t.ligne, colonne: t.colonne })),
+    score, coups, victoireAnnoncee, alea: alea.etat()
+  };
+}
+
+function restaurerEtat(etat) {
+  tuiles = etat.tuiles.map(t => ({ ...t }));   // sans reference DOM : dessiner() la recreera
+  score = etat.score;
+  coups = etat.coups;
+  victoireAnnoncee = etat.victoireAnnoncee;
+  alea = creerAlea(etat.alea);
+}
+
+function annulationPossible() {
+  // en mode objectif, la partie s'arrete a la cible : annuler apres coup
+  // permettrait de rejouer une partie deja comptabilisee
+  if (mode === "objectif" && objectifAtteintCettePartie) return false;
+  if (defi && (defi.sansAnnuler || partieTerminee)) return false;
+  return historique.length > 0;
+}
+
+function annuler() {
+  if (animationEnCours) { enAttente = "annuler"; return; }
+  if (!annulationPossible()) return;
+
+  const etat = historique.pop(), avant = tuiles;
+  // une partie finie etait deja au journal : elle reprend, donc elle en sort
+  if (partieTerminee && partiesJouees.length) {
+    partiesJouees.pop();
+    ecrire(CLES.parties, JSON.stringify(partiesJouees));
+  }
+  demandeBot++;
+  restaurerEtat(etat);
+  if (film) film = film.slice(0, -1);
+  partieTerminee = false;
+  masquerSurimpression();
+  remonterLeTemps(avant, etat.absorbees);
+  majInterface();
+  sauvegarderPartie();
+  annoncer("Coup annulé. Score " + score + ".");
+}
+
+/* ══════════════════════════════════════════════════════════
+   7. AFFICHAGE ET ANIMATIONS
+   ══════════════════════════════════════════════════════════ */
+function transformation(ligne, colonne) {
+  const x = ecart + colonne * (tailleCase + ecart);
+  const y = ecart + ligne * (tailleCase + ecart);
+  return `translate(${x}px, ${y}px)`;
+}
+
+function dessinerFond() {
+  const existantes = elPlateau.querySelectorAll(".case-vide");
+  if (existantes.length === taille * taille) {
+    // meme nombre de cases : on se contente de les replacer
+    let i = 0;
+    for (let l = 0; l < taille; l++)
+      for (let c = 0; c < taille; c++)
+        existantes[i++].style.transform = transformation(l, c);
+    return;
+  }
+  existantes.forEach(e => e.remove());
+  for (let l = 0; l < taille; l++)
+    for (let c = 0; c < taille; c++) {
+      const div = document.createElement("div");
+      div.className = "case-vide";
+      div.style.transform = transformation(l, c);
+      elPlateau.appendChild(div);
+    }
+}
+
+function dessiner() {
+  elPlateau.querySelectorAll(".tuile").forEach(e => e.remove());
+  for (const tuile of tuiles) creerElement(tuile);
+}
+
+/* Replace les tuiles existantes sans les recreer ni les animer.
+   Utilise au redimensionnement : recreer tout le DOM y serait
+   inutile et ferait clignoter le plateau. */
+function repositionner() {
+  elPlateau.classList.add("sans-transition");
+  for (const tuile of tuiles) {
+    const el = elementDe(tuile);
+    if (!el) continue;
+    el.style.transform = transformation(tuile.ligne, tuile.colonne);
+    habillerTuile(el, tuile.valeur);
+  }
+  void elPlateau.offsetWidth;   // applique avant de reactiver les transitions
+  elPlateau.classList.remove("sans-transition");
+}
+
+function creerElement(tuile) {
+  const div = document.createElement("div");
+  div.className = "tuile";
+  div.dataset.id = tuile.id;
+  div.textContent = tuile.valeur;
+  div.setAttribute("role", "gridcell");
+  habillerTuile(div, tuile.valeur);
+  div.style.transform = transformation(tuile.ligne, tuile.colonne);
+
+  if (tuile.nouvelle) {
+    const classe = APPARITIONS[anim.apparition];
+    if (classe) div.classList.add(classe);
+    delete tuile.nouvelle;
+  }
+
+  // on retire la classe une fois l'animation finie, sinon elle ne
+  // pourrait plus etre rejouee sur la meme tuile
+  div.addEventListener("animationend", () => div.classList.remove(...CLASSES_ANIM));
+
+  elPlateau.appendChild(div);
+  tuile.el = div;   // reference gardee : evite une requete DOM par acces
+  return div;
+}
+
+function elementDe(tuile) {
+  if (tuile.el && tuile.el.isConnected) return tuile.el;
+  const el = elPlateau.querySelector('.tuile[data-id="' + tuile.id + '"]');
+  if (el) tuile.el = el;
+  return el;
+}
+
+/*
+  Attend la fin du glissement.
+  On ecoute `transitionend` plutot que de se fier a un minuteur : si
+  l'onglet passe en arriere-plan, les deux se desynchronisent. Un
+  minuteur de secours couvre le cas ou aucune transition ne se
+  declenche. Le premier des deux gagne, une seule fois.
+*/
+function aLaFinDuGlissement(suite) {
+  // Page masquee : aucune image n'est composee, donc `transitionend` ne
+  // se declenchera pas, et les minuteurs d'arriere-plan sont fortement
+  // brides. Il n'y a de toute facon aucune animation a regarder :
+  // on termine le coup immediatement.
+  if (document.hidden) { suite(); return; }
+
+  let fait = false;
+
+  const finir = () => {
+    if (fait) return;
+    fait = true;
+    clearTimeout(secours);
+    elPlateau.removeEventListener("transitionend", surTransition);
+    document.removeEventListener("visibilitychange", surVisibilite);
+    suite();
+  };
+
+  const surTransition = (e) => {
+    if (e.propertyName === "transform" && e.target.classList.contains("tuile")) finir();
+  };
+
+  // Si l'utilisateur quitte l'onglet pendant le glissement, on cloture
+  // tout de suite : sinon le coup resterait suspendu et le jeu figé
+  // jusqu'au retour, minuteur bride a l'appui.
+  const surVisibilite = () => { if (document.hidden) finir(); };
+
+  elPlateau.addEventListener("transitionend", surTransition);
+  document.addEventListener("visibilitychange", surVisibilite);
+  const secours = setTimeout(finir, dureeGlissement() + 90);
+}
+
+/* Le coup garde pendant la glissade, s'il a encore un sens */
+function jouerEnAttente() {
+  const suite = enAttente;
+  enAttente = null;
+  if (!suite || elPlateau.querySelector(".surimpression")) return;
+  if (suite === "annuler") annuler(); else tenterCoup(suite);
+}
+
+/* Annulation : la glissade a l'envers. Chaque tuile garde son element ;
+   celles qui avaient ete absorbees ressortent de la tuile qui les avait
+   prises, et celle apparue apres le coup s'efface. */
+function remonterLeTemps(avant, absorbees) {
+  animationEnCours = true;
+  const restantes = new Map(avant.map(t => [t.id, elementDe(t)]));
+  const departs = new Map(absorbees.map(a => [a.id, a]));
+
+  elPlateau.classList.add("sans-transition");
+  for (const tuile of tuiles) {
+    const el = restantes.get(tuile.id);
+    restantes.delete(tuile.id);
+    if (el) {
+      tuile.el = el;
+      el.classList.remove(...CLASSES_ANIM);
+      el.textContent = tuile.valeur;
+      habillerTuile(el, tuile.valeur);
+    } else {
+      const depart = departs.get(tuile.id) || tuile;
+      creerElement(tuile).style.transform = transformation(depart.ligne, depart.colonne);
+    }
+  }
+  void elPlateau.offsetWidth;    // les departs sont poses avant de reactiver les transitions
+  elPlateau.classList.remove("sans-transition");
+
+  for (const tuile of tuiles) tuile.el.style.transform = transformation(tuile.ligne, tuile.colonne);
+  const enTrop = [...restantes.values()].filter(Boolean);
+  enTrop.forEach(el => el.classList.add("absorbee"));
+
+  const partie = numeroPartie;
+  aLaFinDuGlissement(() => {
+    enTrop.forEach(el => el.remove());
+    if (partie !== numeroPartie) return;
+    animationEnCours = false;
+    majInterface();
+    jouerEnAttente();
+  });
+}
+
+/* L'onde d'une fusion : un anneau a la couleur de la tuile. Sa portee
+   grandit a chaque palier ; a partir de 512, deux anneaux devant tout. */
+function lancerOnde(tuile) {
+  const palier = Math.log2(tuile.valeur), grande = tuile.valeur >= 512;
+  for (let i = 0; i < (grande ? 2 : 1); i++) {
+    const o = document.createElement("div");
+    o.className = "onde" + (grande ? " large" : "");
+    o.style.transform = transformation(tuile.ligne, tuile.colonne);
+    o.style.setProperty("--teinte", fondDe(tuile.valeur));
+    o.style.setProperty("--portee", (grande ? 1.2 + palier * 0.11 : 1.08 + palier * 0.035).toFixed(2));
+    o.addEventListener("animationend", (e) => { e.stopPropagation(); o.remove(); });
+    elPlateau.appendChild(o);
+  }
+}
+
+/* Effets ajoutes par-dessus les reglages : rien si l'effet de fusion est
+   coupe, ni si le systeme demande moins de mouvement. */
+function effetsVoulus() { return !!FUSIONS[anim.fusion] && !mouvementReduit() && !document.hidden; }
+
+/* « +128 » part de la tuile et rejoint le score */
+function envolerGain(tuile, gain) {
+  const el = elementDe(tuile);
+  if (!el || !el.animate) return;
+  const de = el.getBoundingClientRect(), vers = elScore.getBoundingClientRect(), fond = fondDe(tuile.valeur);
+  const s = document.createElement("div");
+  s.className = "gain-vol";
+  s.textContent = "+" + gain;
+  s.style.background = fond;
+  s.style.color = couleurTexte(fond);
+  s.style.left = (de.left + de.width / 2) + "px";
+  s.style.top = (de.top + de.height / 2) + "px";
+  document.body.appendChild(s);
+  const dx = vers.left + vers.width / 2 - de.left - de.width / 2;
+  const dy = vers.top + vers.height / 2 - de.top - de.height / 2;
+  const vol = s.animate([
+    { transform: "translate(0, 0) scale(0.6)", opacity: 0 },
+    { transform: "translate(0, -14px) scale(1.15)", opacity: 1, offset: 0.25 },
+    { transform: "translate(" + dx + "px, " + dy + "px) scale(0.7)", opacity: 0.15 }
+  ], { duration: 720 / anim.vitesse, easing: "cubic-bezier(0.5, 0, 0.3, 1)" });
+  vol.onfinish = vol.oncancel = () => s.remove();
+}
+
+function animerCoup(absorbees, fusionnees, gain) {
+  animationEnCours = true;
+  majInterface();
+
+  // une belle fusion envoie son gain au score ; les autres le montrent dans la case
+  const plusBelle = fusionnees.reduce((m, t) => (!m || t.valeurFinale > m.valeurFinale ? t : m), null);
+  const envol = !!plusBelle && plusBelle.valeurFinale >= 128 && effetsVoulus()
+             && !(botActif && vitesseBot < 100);
+
+  // 1. glissement
+  for (const tuile of tuiles) {
+    const el = elementDe(tuile);
+    if (!el) continue;
+    const pos = tuile.absorbee
+      ? transformation(tuile.cible.ligne, tuile.cible.colonne)
+      : transformation(tuile.ligne, tuile.colonne);
+    if (tuile.absorbee) el.classList.add("absorbee");
+    el.style.transform = pos;
+  }
+
+  if (gain > 0 && !envol) afficherGain(gain);
+
+  // 2. resolution des fusions, une fois le glissement termine
+  const partie = numeroPartie;
+  aLaFinDuGlissement(() => {
+    if (partie !== numeroPartie) return;   // une autre partie a commence entre-temps
+    for (const tuile of absorbees) {
+      const el = elementDe(tuile);
+      if (el) el.remove();
+    }
+    tuiles = tuiles.filter(t => !t.absorbee);
+
+    let plusGrandeFusion = 0;
+    for (const tuile of fusionnees) {
+      tuile.valeur = tuile.valeurFinale;
+      plusGrandeFusion = Math.max(plusGrandeFusion, tuile.valeur);
+      const el = elementDe(tuile);
+      if (el) {
+        el.textContent = tuile.valeur;
+        habillerTuile(el, tuile.valeur);
+        const classe = FUSIONS[anim.fusion];
+        if (classe) {
+          el.classList.remove(...CLASSES_ANIM);
+          void el.offsetWidth;        // force le redemarrage de l'animation
+          el.classList.add(classe);
+        }
+        if (effetsVoulus()) lancerOnde(tuile);
+      }
+    }
+    if (envol) envolerGain(plusBelle, gain);
+
+    for (const t of tuiles) { delete t.dejaFusionnee; delete t.valeurFinale; delete t.cible; }
+
+    if (plusGrandeFusion > 0) {
+      jouerSon("fusion", plusGrandeFusion);
+      vibrer(plusGrandeFusion >= 128 ? 25 : 12);
+    }
+
+    const nouvelle = ajouterTuile();
+    if (nouvelle) creerElement(nouvelle);
+
+    animationEnCours = false;
+    majInterface();
+    sauvegarderPartie();
+    verifierFinDePartie();
+    jouerEnAttente();
+  });
+}
+
+function afficherGain(gain) {
+  const boite = elScore.parentElement;
+  const span = document.createElement("div");
+  span.className = "gain-score";
+  span.textContent = "+" + gain;
+  boite.appendChild(span);
+  setTimeout(() => span.remove(), 650);
+}
+
+function majInterface() {
+  elScore.textContent = score;
+  elRecord.textContent = record;
+  elCoups.textContent = coups;
+  elMax.textContent = meilleureTuile();
+  elParties.textContent = partiesJouees.length;
+  elLibRecord.textContent = "Record " + taille + "x" + taille + (botAJoue ? " (bot)" : "");
+  // pendant une glissade, l'annulation est gardee en attente : le bouton reste actif
+  btnAnnuler.disabled = !annulationPossible();
+  majBandeau();
+}
+
+/* ══════════════════════════════════════════════════════════
+   8. FIN DE PARTIE
+   ══════════════════════════════════════════════════════════ */
+function verifierFinDePartie() {
+  if (defi && verifierDefi()) return;
+  const max = meilleureTuile();
+
+  // Mode objectif : la partie s'arrete des que la cible est atteinte
+  if (mode === "objectif" && max >= objectif) {
+    partieTerminee = true;
+    objectifAtteintCettePartie = true;
+    const cle = CLES.recordObj(taille, objectif, botAJoue);
+    const ancien = parseInt(lire(cle) || "0", 10);
+    const nouveauRecord = ancien === 0 || coups < ancien;
+    if (nouveauRecord) ecrire(cle, String(coups));
+
+    enregistrerPartie(true);
+    majInterface();
+    jouerSon("victoire");
+    vibrer([25, 60, 25]);
+    annoncer("Objectif " + objectif + " atteint en " + coups + " coups.");
+    afficherSurimpression("gagne", "Objectif atteint !",
+      objectif + " en <b>" + coups + " coups</b>" +
+      (nouveauRecord ? "<br>Nouveau record !" : "<br>Ton record : " + ancien + " coups"),
+      [["Rejouer", nouvellePartie]]);
+    return;
+  }
+
+  // Mode libre : on signale 2048 une fois, sans arreter la partie
+  if (mode === "libre" && !victoireAnnoncee && max >= 2048) {
+    victoireAnnoncee = true;
+    sauvegarderPartie();
+    jouerSon("victoire");
+    vibrer([25, 60, 25]);
+    annoncer("Tuile 2048 atteinte.");
+    afficherSurimpression("gagne", "Gagné !", "Tuile 2048 atteinte", [["Continuer"]]);
+    return;
+  }
+
+  if (!coupPossible()) {
+    partieTerminee = true;
+    enregistrerPartie(false);
+    majInterface();
+    jouerSon("fin");
+    vibrer([40, 80, 40]);
+    annoncer("Partie terminée. Score " + score + ", meilleure tuile " + max + ".");
+    afficherSurimpression("perdu", "Partie terminée",
+      "Score : <b>" + score + "</b><br>Meilleure tuile : " + max +
+      " en " + coups + " coups", [["Nouvelle partie", nouvellePartie]]);
+  }
+}
+
+/* boutons : [texte, action] ; sans action, on revient simplement a la grille */
+function afficherSurimpression(type, titre, detailHtml, boutons) {
+  masquerSurimpression();
+  const div = document.createElement("div");
+  div.className = "surimpression " + type;
+  div.innerHTML = '<div class="titre">' + titre + '</div>' +
+                  '<div class="detail">' + detailHtml + '</div>';
+  const rangee = document.createElement("div");
+  rangee.className = "boutons";
+  for (const [texte, action] of boutons) {
+    const bouton = document.createElement("button");
+    bouton.textContent = texte;
+    bouton.onclick = () => {
+      masquerSurimpression();
+      if (action) action(); else elPlateau.focus();
+    };
+    rangee.appendChild(bouton);
+  }
+  div.appendChild(rangee);
+  elPlateau.appendChild(div);
+  rangee.firstChild.focus();
+}
+
+function masquerSurimpression() {
+  const s = elPlateau.querySelector(".surimpression");
+  if (s) s.remove();
+}
+
+/* ══════════════════════════════════════════════════════════
+   9. SAUVEGARDE
+   ══════════════════════════════════════════════════════════ */
+const genreActuel = () => !defi ? "libre" : defi.id === "jour" ? "jour" : "defi";
+
+function sauvegarderPartie() {
+  if (partieTerminee) { effacer(CLES.partie(genreActuel())); return; }
+  if (defi && defi.id === "jour" && defi.compte) noterJour(false);
+  ecrire(CLES.partie(genreActuel()), JSON.stringify({
+    graine, alea: alea.etat(), film,
+    defi: defi && { id: defi.id, date: defi.date, compte: defi.compte },
+    taille, mode, objectif, score, coups, victoireAnnoncee, prochainId, botAJoue,
+    tuiles: tuiles.map(t => ({ id: t.id, valeur: t.valeur, ligne: t.ligne, colonne: t.colonne }))
+  }));
+}
+
+function lirePartie(genre) {
+  try { return JSON.parse(lire(CLES.partie(genre))); } catch (e) { return null; }
+}
+
+/* Recharge la partie interrompue. Retourne false si rien d'exploitable. */
+function reprendrePartie(genre) {
+  const d = lirePartie(genre);
+  if (!d || !Array.isArray(d.tuiles) || d.tuiles.length === 0) return false;
+  if (!CONFIG.taillesPossibles.includes(d.taille)) return false;
+
+  // coherence : toute tuile doit tenir dans la grille annoncee
+  const valide = d.tuiles.every(t =>
+    Number.isInteger(t.ligne) && Number.isInteger(t.colonne) &&
+    t.ligne >= 0 && t.ligne < d.taille && t.colonne >= 0 && t.colonne < d.taille &&
+    typeof t.valeur === "number" && t.valeur >= 2);
+  if (!valide) return false;
+
+  let repris = null;
+  if (genre !== "libre") {
+    if (!d.defi) return false;
+    repris = d.defi.id === "jour"
+      ? (/^\d{4}-\d\d-\d\d$/.test(d.defi.date) ? defiDuJour(d.defi.date, !!d.defi.compte) : null)
+      : DEFIS.find(x => x.id === d.defi.id);
+    if (!repris || repris.taille !== d.taille) return false;
+  }
+  defi = repris;
+  numeroPartie++; demandeBot++; enAttente = null; animationEnCours = false;
+  graine = d.graine || 1;
+  alea = creerAlea(d.alea || nouvelleGraine());
+  // une partie commencee avant cette version n'a pas de film complet
+  film = d.graine && typeof d.film === "string" && d.film.length === d.coups && /^[GDHB]*$/.test(d.film) ? d.film : null;
+
+  taille = d.taille;
+  mode = (d.mode === "objectif") ? "objectif" : "libre";
+  objectif = CONFIG.objectifsPossibles.includes(d.objectif) ? d.objectif : 2048;
+  score = d.score || 0;
+  coups = d.coups || 0;
+  victoireAnnoncee = !!d.victoireAnnoncee;
+  botAJoue = !!d.botAJoue;
+  tuiles = d.tuiles.map(t => ({ ...t }));
+  prochainId = d.prochainId || (Math.max(...tuiles.map(t => t.id)) + 1);
+  historique = [];
+  partieTerminee = false;
+  objectifAtteintCettePartie = false;
+  return true;
+}
+
+function chargerParties() {
+  try {
+    const d = JSON.parse(lire(CLES.parties));
+    partiesJouees = Array.isArray(d) ? d : [];
+  } catch (e) { partiesJouees = []; }
+}
+
+function enregistrerPartie(objectifAtteint) {
+  partiesJouees.push({
+    d: Date.now(), s: score, m: meilleureTuile(), c: coups,
+    t: taille, mode, obj: mode === "objectif" ? objectif : 0,
+    ok: !!objectifAtteint, bot: botAJoue,
+    ...(defi ? { def: defi.id } : {}), ...(film ? { g: graine, k: film } : {})
+  });
+  if (partiesJouees.length > CONFIG.maxParties)
+    partiesJouees = partiesJouees.slice(-CONFIG.maxParties);
+  allegerFilms();
+  if (!ecrire(CLES.parties, JSON.stringify(partiesJouees)))
+    // plus de place : les resultats comptent plus que les films
+    ecrire(CLES.parties, JSON.stringify(partiesJouees.map(({ g, k, ...p }) => p)));
+  effacer(CLES.partie(genreActuel()));
+}
+
+function sauvegarderReglagesJeu() {
+  ecrire(CLES.reglagesJeu, JSON.stringify({ taille, mode, objectif }));
+}
+
+function chargerReglagesJeu() {
+  try {
+    const d = JSON.parse(lire(CLES.reglagesJeu));
+    if (d) {
+      if (CONFIG.taillesPossibles.includes(d.taille)) taille = d.taille;
+      if (d.mode === "objectif" || d.mode === "libre") mode = d.mode;
+      if (CONFIG.objectifsPossibles.includes(d.objectif)) objectif = d.objectif;
+    }
+  } catch (e) { /* valeurs par defaut */ }
+}
+
+/* ══════════════════════════════════════════════════════════
+   9 bis. DEFI DU JOUR ET DEFIS
+   ══════════════════════════════════════════════════════════
+   Un defi se joue a cote de la partie ordinaire, jamais a sa place :
+   chacun a sa propre sauvegarde, et quitter un defi ramene a la partie
+   laissee en plan. `defi` vaut null en dehors d'un defi.
+
+   Regles possibles d'un defi :
+     cible        tuile a atteindre
+     maxCoups     nombre de coups a ne pas depasser
+     sansAnnuler  le bouton Annuler est coupe
+     coin         des la tuile 32, la plus grande reste dans un coin
+     interdit     une direction refusee
+     maxTuiles    nombre de tuiles a ne jamais depasser
+   Le bot est refuse dans tous : un defi se gagne a la main.
+   ══════════════════════════════════════════════════════════ */
+const DEFIS = [
+  { id: "depart",  nom: "Tour de chauffe",    taille: 4, cible: 256,  maxCoups: 170,
+    regle: "256 en 170 coups au plus" },
+  { id: "express", nom: "512 express",        taille: 4, cible: 512,  maxCoups: 300,
+    regle: "512 en 300 coups au plus" },
+  { id: "mille",   nom: "Le grand sprint",    taille: 4, cible: 1024, maxCoups: 560,
+    regle: "1024 en 560 coups au plus" },
+  { id: "filet",   nom: "Sans filet",         taille: 4, cible: 1024, sansAnnuler: true,
+    regle: "1024 sans jamais annuler" },
+  { id: "coin",    nom: "Chacun son coin",    taille: 4, cible: 256,  coin: true,
+    regle: "256, la plus grande tuile toujours dans un coin dès 32" },
+  { id: "gardien", nom: "Le gardien du coin", taille: 4, cible: 512,  coin: true, sansAnnuler: true,
+    regle: "512, la plus grande tuile toujours dans un coin dès 32, sans annuler" },
+  { id: "haut",    nom: "Plafond bas",        taille: 4, cible: 512,  interdit: "haut",
+    regle: "512 sans jamais pousser vers le haut" },
+  { id: "place",   nom: "Place nette",        taille: 4, cible: 256,  maxTuiles: 12,
+    regle: "256 sans jamais avoir plus de 12 tuiles" },
+  { id: "poche",   nom: "Mouchoir de poche",  taille: 3, cible: 128,  sansAnnuler: true,
+    regle: "128 sur une grille 3 x 3, sans annuler" },
+  { id: "large",   nom: "Grand large",        taille: 5, cible: 2048, maxCoups: 1150,
+    regle: "2048 sur une grille 5 x 5 en 1 150 coups au plus" },
+  { id: "expert",  nom: "Le sans-faute",      taille: 4, cible: 2048, maxCoups: 1100, sansAnnuler: true,
+    regle: "2048 en 1 100 coups au plus, sans annuler" }
+];
+
+let defi = null;
+
+function lireObjet(cle) {
+  try { const d = JSON.parse(lire(cle)); return d && typeof d === "object" ? d : {}; }
+  catch (e) { return {}; }
+}
+
+/* ─── Le jour, dans le calendrier du joueur ─────────────── */
+function dateDuJour() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function jourEnClair(date) {
+  const [a, m, j] = date.split("-").map(Number);
+  return new Date(a, m - 1, j).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+}
+
+/* La meme graine pour tout le monde, tiree de la seule date : aucun
+   reseau. La multiplication eloigne deux jours qui se suivent. */
+function graineDuJour(date) {
+  return Math.imul(0x9E3779B9, parseInt(date.replace(/-/g, ""), 10)) >>> 0;
+}
+
+function defiDuJour(date, compte) {
+  return { id: "jour", nom: "Défi du " + jourEnClair(date), taille: 4, date, compte, sansAnnuler: true,
+           regle: compte ? "le meilleur score possible, un seul essai compté" : "partie d'entraînement, non comptée" };
+}
+
+/* L'essai du jour s'ecrit des le depart et a chaque coup : abandonner
+   en route compte, avec le score atteint. */
+function noterJour(fini) {
+  const jours = lireObjet(CLES.jours);
+  jours[defi.date] = { s: score, m: meilleureTuile(), c: coups, fini };
+  const dates = Object.keys(jours).sort();
+  while (dates.length > 400) delete jours[dates.shift()];
+  ecrire(CLES.jours, JSON.stringify(jours));
+}
+
+/* ─── Entrer dans un defi, en sortir ────────────────────── */
+function lancerDefi(nouveau) {
+  if (botActif) arreterBot(null);
+  defi = nouveau;
+  taille = nouveau.taille;
+  ecrire(CLES.genre, genreActuel());
+  nouvellePartie();
+  mettreEnPlace();
+}
+
+function reprendreJour() {
+  if (botActif) arreterBot(null);
+  if (!reprendrePartie("jour")) return false;
+  ecrire(CLES.genre, "jour");
+  mettreEnPlace();
+  return true;
+}
+
+function quitterDefi() {
+  if (!defi) return;
+  defi = null;
+  ecrire(CLES.genre, "libre");
+  chargerReglagesJeu();
+  if (!reprendrePartie("libre")) nouvellePartie();
+  mettreEnPlace();
+  annoncer("Défi quitté. Retour à la partie. Score " + score + ".");
+}
+
+/* Redessine tout apres un changement de partie ou de taille */
+function mettreEnPlace() {
+  masquerSurimpression();
+  record = parseInt(lire(CLES.record(taille, botAJoue)) || "0", 10);
+  majInterface();
+  calculerDimensions();
+  dessinerFond();
+  dessiner();
+}
+
+/* ─── Arbitrage ─────────────────────────────────────────── */
+function maxDansCoinGrille(g) {
+  const n = g.length, max = Math.max(...g.flat());
+  return [g[0][0], g[0][n - 1], g[n - 1][0], g[n - 1][n - 1]].includes(max);
+}
+
+/* Fonction pure : ou en est ce defi ? "gagne", null, ou la raison de l'echec. */
+function arbitrer(d, g, nbCoups) {
+  const max = Math.max(...g.flat());
+  const nbTuiles = g.flat().filter(Boolean).length;
+  if (d.coin && max >= 32 && !maxDansCoinGrille(g)) return "La plus grande tuile a quitté son coin";
+  if (d.maxTuiles && nbTuiles > d.maxTuiles) return nbTuiles + " tuiles sur la grille, " + d.maxTuiles + " au plus";
+  if (d.cible && max >= d.cible) return d.maxCoups && nbCoups > d.maxCoups ? "Trop de coups" : "gagne";
+  if (d.maxCoups && nbCoups >= d.maxCoups) return "Les " + d.maxCoups + " coups sont joués";
+  const permis = DIRECTIONS.filter(x => x !== d.interdit);
+  if (!permis.some(x => glisser(g, x).aBouge)) return "Plus aucun coup possible";
+  return null;
+}
+
+/* Renvoie true si le defi a dit son mot et que la partie s'arrete la. */
+function verifierDefi() {
+  const issue = arbitrer(defi, versGrille(), coups);
+  if (issue === null) return false;
+
+  const enCours = defi;
+  partieTerminee = true;
+  if (enCours.id === "jour" && enCours.compte) noterJour(true);
+  enregistrerPartie(issue === "gagne");
+  majInterface();
+
+  const retour = ["Revenir à ma partie", quitterDefi];
+  if (enCours.id === "jour") {
+    jouerSon("fin"); vibrer([40, 80, 40]);
+    const texte = "Score : <b>" + score.toLocaleString("fr-FR") + "</b><br>Meilleure tuile : " + meilleureTuile() + " en " + coups + " coups";
+    annoncer("Défi du jour terminé. Score " + score + ".");
+    afficherSurimpression("perdu", enCours.compte ? "Défi du jour terminé" : "Entraînement terminé",
+      texte + (enCours.compte ? "<br>À demain pour le prochain" : ""), [retour]);
+  } else if (issue === "gagne") {
+    const faits = lireObjet(CLES.defis), ancien = faits[enCours.id] && faits[enCours.id].c;
+    const mieux = !ancien || coups < ancien;
+    if (mieux) { faits[enCours.id] = { c: coups, d: Date.now() }; ecrire(CLES.defis, JSON.stringify(faits)); }
+    jouerSon("victoire"); vibrer([25, 60, 25]);
+    annoncer("Défi réussi en " + coups + " coups.");
+    afficherSurimpression("gagne", "Défi réussi !",
+      enCours.nom + " en <b>" + coups + " coups</b>" +
+      (ancien ? (mieux ? "<br>Nouveau record !" : "<br>Ton record : " + ancien + " coups") : ""),
+      [["Un autre défi", montrerDefis], retour]);
+  } else {
+    jouerSon("fin"); vibrer([40, 80, 40]);
+    annoncer("Défi manqué. " + issue + ".");
+    afficherSurimpression("perdu", "Défi manqué", issue + ".<br>Meilleure tuile : " + meilleureTuile() + " en " + coups + " coups",
+      [["Recommencer", nouvellePartie], retour]);
+  }
+  return true;
+}
+
+function montrerDefis() {
+  quitterDefi();
+  if (document.getElementById("panneau-jeu").classList.contains("cache")) basculerPanneau("panneau-jeu");
+  document.getElementById("titre-defis").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ─── Bandeau au-dessus de la grille ────────────────────── */
+function majBandeau() {
+  elBandeau.classList.toggle("cache", !defi);
+  btnNouvelle.textContent = defi ? "Recommencer" : "Nouvelle partie";
+  // l'essai du jour ne se recommence pas : pas de bouton pour le perdre par erreur
+  btnNouvelle.classList.toggle("cache", !!defi && defi.id === "jour" && defi.compte);
+  if (!defi) return;
+  document.getElementById("defi-nom").textContent = defi.nom;
+  document.getElementById("defi-regle").textContent = defi.regle;
+  const suivi = [];
+  if (defi.maxCoups) suivi.push(coups + " / " + defi.maxCoups + " coups");
+  if (defi.maxTuiles) suivi.push(tuiles.filter(t => !t.absorbee).length + " / " + defi.maxTuiles + " tuiles");
+  if (defi.id !== "jour" && !defi.maxCoups) suivi.push(coups + " coups");
+  document.getElementById("defi-suivi").textContent = suivi.join(" · ");
+}
+
+/* ─── Panneau Jeu : le jour et la liste ─────────────────── */
+function construireDefis() {
+  const date = dateDuJour(), jours = lireObjet(CLES.jours), essai = jours[date];
+  const enPause = lirePartie("jour");
+  const reprenable = !!(essai && !essai.fini && enPause && enPause.defi && enPause.defi.date === date && enPause.defi.compte);
+
+  const bouton = document.getElementById("btn-jour");
+  bouton.textContent = !essai ? "Jouer le défi du " + jourEnClair(date)
+    : reprenable ? "Reprendre le défi du jour" : "Rejouer sans compter";
+  bouton.onclick = () => {
+    fermerTousLesPanneaux();
+    if (!(reprenable && reprendreJour())) lancerDefi(defiDuJour(date, !essai));
+    elPlateau.focus();
+  };
+
+  const nombre = (n) => n.toLocaleString("fr-FR");
+  const scores = Object.values(jours).map(j => j.s);
+  let serie = 0;
+  for (const d = new Date(); ; d.setDate(d.getDate() - 1)) {
+    const cle = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    if (jours[cle]) serie++; else if (cle !== date) break;
+  }
+  document.getElementById("resume-jour").innerHTML = scores.length === 0 ? "" : [
+    ["Aujourd'hui", essai ? nombre(essai.s) : "—"], ["Meilleur jour", nombre(Math.max(...scores))],
+    ["Jours joués", scores.length], ["À la suite", serie]
+  ].map(([l, v]) => '<div><div class="libelle">' + l + '</div><div class="valeur">' + v + '</div></div>').join("");
+
+  const faits = lireObjet(CLES.defis);
+  document.getElementById("titre-defis").textContent =
+    "Défis · " + DEFIS.filter(d => faits[d.id]).length + " sur " + DEFIS.length;
+  const liste = document.getElementById("liste-defis");
+  liste.innerHTML = "";
+  for (const d of DEFIS) {
+    const b = document.createElement("button");
+    const reussi = faits[d.id];
+    b.className = "carte-defi" + (reussi ? " reussi" : "");
+    b.innerHTML = "<b>" + d.nom + "</b><span>" + d.regle + "</span><em>" +
+      (reussi ? "Réussi en " + reussi.c + " coups" : "À faire") + "</em>";
+    b.onclick = () => { fermerTousLesPanneaux(); lancerDefi(d); elPlateau.focus(); };
+    liste.appendChild(b);
+  }
+}
+
+document.getElementById("btn-quitter-defi").addEventListener("click", () => { quitterDefi(); elPlateau.focus(); });
+
+/* ══════════════════════════════════════════════════════════
+   10. CONTROLES — FLECHES DU CLAVIER
+   ══════════════════════════════════════════════════════════ */
+const TOUCHES = {
+  ArrowLeft: "gauche", ArrowRight: "droite", ArrowUp: "haut", ArrowDown: "bas"
+};
+
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey && (e.key === "z" || e.key === "Z")) { e.preventDefault(); annuler(); return; }
+  if (e.target.tagName === "INPUT") return;
+
+  // B : demarre ou arrete le bot
+  if (!e.ctrlKey && !e.altKey && (e.key === "b" || e.key === "B")) {
+    e.preventDefault(); basculerBot(); return;
+  }
+
+  const direction = TOUCHES[e.key];
+  if (!direction) return;
+  e.preventDefault();   // empeche le defilement de la page
+
+  // une fleche pendant que le bot joue : l'utilisateur reprend la main
+  if (botActif) arreterBot("Repris en main par le joueur.");
+  tenterCoup(direction);
+});
+
+/* Dit pourquoi un geste ne compte pas, dans le bandeau du defi */
+function refuser(raison) {
+  document.getElementById("defi-suivi").textContent = raison;
+  annoncer(raison + ".");
+  elBandeau.classList.remove("refus");
+  void elBandeau.offsetWidth;
+  elBandeau.classList.add("refus");
+}
+
+function tenterCoup(direction) {
+  if (partieTerminee) return;
+  if (animationEnCours) { enAttente = direction; return; }   // le dernier coup l'emporte
+  if (defi && defi.interdit === direction) { refuser("Direction interdite dans ce défi"); return; }
+  jouerCoup(direction);
+}
+
+/* ─── Balayage tactile ──────────────────────────────────── */
+let departX = 0, departY = 0, balayageActif = false;
+const SEUIL_BALAYAGE = 25;
+
+elPlateau.addEventListener("touchstart", (e) => {
+  if (e.touches.length !== 1) return;
+  departX = e.touches[0].clientX;
+  departY = e.touches[0].clientY;
+  balayageActif = true;
+}, { passive: true });
+
+elPlateau.addEventListener("touchmove", (e) => {
+  if (balayageActif) e.preventDefault();
+}, { passive: false });
+
+elPlateau.addEventListener("touchend", (e) => {
+  if (!balayageActif) return;
+  balayageActif = false;
+  const dx = e.changedTouches[0].clientX - departX;
+  const dy = e.changedTouches[0].clientY - departY;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < SEUIL_BALAYAGE) return;
+  if (Math.abs(dx) > Math.abs(dy)) tenterCoup(dx > 0 ? "droite" : "gauche");
+  else                             tenterCoup(dy > 0 ? "bas" : "haut");
+});
+
+/* ══════════════════════════════════════════════════════════
+   11. PANNEAUX
+   ══════════════════════════════════════════════════════════ */
+const PANNEAUX = {
+  "panneau-jeu":        { bouton: "btn-jeu",        construire: () => construirePanneauJeu() },
+  "panneau-couleurs":   { bouton: "btn-couleurs",   construire: () => construirePanneauCouleurs() },
+  "panneau-animations": { bouton: "btn-animations", construire: () => construirePanneauAnim() },
+  "panneau-parties":    { bouton: "btn-parties",    construire: () => construirePanneauParties() },
+  "panneau-bot":        { bouton: "btn-bot",        construire: () => construirePanneauBot() }
+};
+
+function fermerTousLesPanneaux() {
+  fermerFilm();
+  for (const [id, def] of Object.entries(PANNEAUX)) {
+    document.getElementById(id).classList.add("cache");
+    document.getElementById(def.bouton).setAttribute("aria-expanded", "false");
+  }
+}
+
+/* Un seul panneau ouvert a la fois */
+function basculerPanneau(id) {
+  const cible = document.getElementById(id);
+  const ouvrir = cible.classList.contains("cache");
+  fermerTousLesPanneaux();
+  if (ouvrir) {
+    PANNEAUX[id].construire();
+    cible.classList.remove("cache");
+    document.getElementById(PANNEAUX[id].bouton).setAttribute("aria-expanded", "true");
+    // "start" plutot que "nearest" : sur une petite fenetre, un panneau
+    // partiellement visible ne declenchait aucun defilement et passait
+    // pour absent
+    cible.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+for (const [id, def] of Object.entries(PANNEAUX))
+  document.getElementById(def.bouton).addEventListener("click", () => basculerPanneau(id));
+
+["btn-fermer-jeu", "btn-fermer-couleurs", "btn-fermer-anim", "btn-fermer-parties", "btn-fermer-bot"]
+  .forEach(id => document.getElementById(id).addEventListener("click", () => {
+    fermerTousLesPanneaux();
+    elPlateau.focus();
+  }));
+
+/* Rangee de boutons de choix mutuellement exclusifs */
+function rangeeChoix(conteneurId, options, valeurActive, auChoix) {
+  const conteneur = document.getElementById(conteneurId);
+  conteneur.innerHTML = "";
+  for (const opt of options) {
+    const b = document.createElement("button");
+    b.textContent = opt.libelle;
+    b.dataset.valeur = String(opt.valeur);
+    b.setAttribute("aria-pressed", opt.valeur === valeurActive ? "true" : "false");
+    if (opt.valeur === valeurActive) b.classList.add("actif");
+    b.onclick = () => {
+      conteneur.querySelectorAll("button").forEach(x => {
+        const actif = x.dataset.valeur === String(opt.valeur);
+        x.classList.toggle("actif", actif);
+        x.setAttribute("aria-pressed", actif ? "true" : "false");
+      });
+      auChoix(opt.valeur);
+    };
+    conteneur.appendChild(b);
+  }
+}
+
+/* ─── Panneau Jeu ───────────────────────────────────────── */
+function construirePanneauJeu() {
+  rangeeChoix("liste-tailles",
+    CONFIG.taillesPossibles.map(n => ({ libelle: n + " x " + n, valeur: n })),
+    taille,
+    (n) => {
+      if (defi) quitterDefi();     // ces reglages sont ceux de la partie ordinaire
+      if (n === taille) { construirePanneauJeu(); return; }
+      taille = n;
+      sauvegarderReglagesJeu();
+      effacer(CLES.partie("libre"));   // la partie en cours ne vaut plus
+      record = parseInt(lire(CLES.record(taille, botAJoue)) || "0", 10);
+      calculerDimensions();
+      dessinerFond();
+      nouvellePartie();
+      construirePanneauJeu();
+      annoncer("Grille " + n + " sur " + n + ". Nouvelle partie.");
+    });
+
+  rangeeChoix("liste-modes",
+    [{ libelle: "Libre", valeur: "libre" }, { libelle: "Objectif", valeur: "objectif" }],
+    mode,
+    (m) => {
+      if (defi) { quitterDefi(); if (m === mode) { construirePanneauJeu(); return; } }
+      mode = m;
+      sauvegarderReglagesJeu();
+      document.getElementById("bloc-objectif").classList.toggle("cache", mode !== "objectif");
+      majNoteObjectif();
+      nouvellePartie();
+    });
+
+  rangeeChoix("liste-objectifs",
+    CONFIG.objectifsPossibles.map(o => ({ libelle: String(o), valeur: o })),
+    objectif,
+    (o) => { objectif = o; sauvegarderReglagesJeu(); majNoteObjectif(); nouvellePartie(); });
+  construireDefis();
+
+  document.getElementById("bloc-objectif").classList.toggle("cache", mode !== "objectif");
+  majNoteObjectif();
+  construireTableauRecords();
+}
+
+function majNoteObjectif() {
+  const note = document.getElementById("note-objectif");
+  const solo = parseInt(lire(CLES.recordObj(taille, objectif, false)) || "0", 10);
+  const bot  = parseInt(lire(CLES.recordObj(taille, objectif, true))  || "0", 10);
+  note.innerHTML = "Atteindre " + objectif + " en un minimum de coups.<br>" +
+    "Solo : " + (solo > 0 ? "<b>" + solo + " coups</b>" : "aucun record") +
+    " &middot; avec bot : " + (bot > 0 ? "<b>" + bot + " coups</b>" : "aucun record");
+}
+
+/*
+  Deux tableaux distincts : les parties menees entierement a la main et
+  celles ou le bot est intervenu. Un record obtenu avec l'aide du bot
+  n'a pas la meme valeur qu'un record personnel.
+*/
+function construireTableauRecords() {
+  const zone = document.getElementById("zone-records");
+
+  const tableau = (avecBot) => {
+    let auMoinsUn = false;
+    const entete = "<tr><th>Grille</th><th>Score</th>" +
+      CONFIG.objectifsPossibles.map(o => "<th>" + o + "</th>").join("") + "</tr>";
+
+    const lignes = CONFIG.taillesPossibles.map(t => {
+      const sc = parseInt(lire(CLES.record(t, avecBot)) || "0", 10);
+      if (sc > 0) auMoinsUn = true;
+      const celluleScore = sc > 0
+        ? "<td>" + sc.toLocaleString("fr-FR") + "</td>"
+        : '<td class="vide">&mdash;</td>';
+
+      const cellules = CONFIG.objectifsPossibles.map(o => {
+        const r = parseInt(lire(CLES.recordObj(t, o, avecBot)) || "0", 10);
+        if (r > 0) auMoinsUn = true;
+        return r > 0 ? "<td>" + r + "</td>" : '<td class="vide">&mdash;</td>';
+      }).join("");
+
+      return "<tr><th>" + t + "x" + t + "</th>" + celluleScore + cellules + "</tr>";
+    }).join("");
+
+    return auMoinsUn
+      ? '<table class="tableau-records">' + entete + lignes + '</table>'
+      : '<div class="note">Rien d\'enregistré dans cette catégorie.</div>';
+  };
+
+  zone.innerHTML =
+    '<div class="sous-titre">Parties solo</div>' + tableau(false) +
+    '<div class="sous-titre">Parties où le bot est intervenu</div>' + tableau(true) +
+    '<div class="note">Colonne Score : meilleur score. Colonnes chiffrées : ' +
+    'nombre de coups pour atteindre l\'objectif, plus bas est meilleur.</div>';
+}
+
+/* ─── Panneau Couleurs ──────────────────────────────────── */
+function construirePanneauCouleurs() {
+  const liste = document.getElementById("liste-themes");
+  liste.innerHTML = "";
+  for (const nom of Object.keys(THEMES)) {
+    const b = document.createElement("button");
+    b.textContent = nomAffiche(nom);
+    b.dataset.theme = nom;
+    b.setAttribute("aria-pressed", nom === themeActuel ? "true" : "false");
+    if (nom === themeActuel) b.classList.add("actif");
+    b.onclick = () => {
+      themeActuel = nom;
+      palette = copierTheme(nom);
+      appliquerPalette();
+      construirePanneauCouleurs();
+    };
+    liste.appendChild(b);
+  }
+
+  const grille = document.getElementById("couleurs-tuiles");
+  grille.innerHTML = "";
+  VALEURS.forEach((valeur, i) => {
+    grille.appendChild(champCouleur(String(valeur), palette.tuiles[i], (c) => {
+      palette.tuiles[i] = c; passerEnPersonnalise();
+    }));
+  });
+  grille.appendChild(champCouleur("4096+", palette.super, (c) => {
+    palette.super = c; passerEnPersonnalise();
+  }));
+
+  const pg = document.getElementById("couleurs-plateau");
+  pg.innerHTML = "";
+  for (const [libelle, cle] of [["Fond","page"],["Grille","plateau"],["Cases","caseVide"],["Texte","texte"]])
+    pg.appendChild(champCouleur(libelle, palette[cle], (c) => {
+      palette[cle] = c; passerEnPersonnalise();
+    }));
+}
+
+function passerEnPersonnalise() {
+  themeActuel = "Personnalise";
+  appliquerPalette();
+  document.querySelectorAll("#liste-themes button").forEach(b => {
+    b.classList.remove("actif");
+    b.setAttribute("aria-pressed", "false");
+  });
+}
+
+function champCouleur(libelle, valeur, auChangement) {
+  const bloc = document.createElement("div");
+  bloc.className = "champ-couleur";
+  const id = "coul-" + libelle.replace(/\W/g, "");
+  const lab = document.createElement("label");
+  lab.textContent = libelle;
+  lab.setAttribute("for", id);
+  const input = document.createElement("input");
+  input.type = "color";
+  input.id = id;
+  input.value = valeur;
+  input.addEventListener("input", () => auChangement(input.value));
+  bloc.appendChild(lab); bloc.appendChild(input);
+  return bloc;
+}
+
+document.getElementById("btn-reinitialiser-couleurs").addEventListener("click", () => {
+  themeActuel = THEME_DEFAUT;
+  palette = copierTheme(THEME_DEFAUT);
+  appliquerPalette();
+  construirePanneauCouleurs();
+});
+
+/* ─── Panneau Animations ────────────────────────────────── */
+function construirePanneauAnim() {
+  const en = (obj) => Object.keys(obj).map(k => ({ libelle: nomAffiche(k), valeur: k }));
+
+  rangeeChoix("liste-glissements", en(GLISSEMENTS), anim.glissement,
+    (v) => { anim.glissement = v; appliquerAnimations(); apercuAnimations(); });
+  rangeeChoix("liste-apparitions", en(APPARITIONS), anim.apparition,
+    (v) => { anim.apparition = v; appliquerAnimations(); apercuAnimations(); });
+  rangeeChoix("liste-fusions", en(FUSIONS), anim.fusion,
+    (v) => { anim.fusion = v; appliquerAnimations(); apercuAnimations(); });
+
+  // deux bascules independantes : son et vibration
+  const retours = document.getElementById("liste-retours");
+  retours.innerHTML = "";
+  const bascule = (libelle, cle, apres) => {
+    const b = document.createElement("button");
+    const maj = () => {
+      b.textContent = libelle + " : " + (anim[cle] ? "oui" : "non");
+      b.classList.toggle("actif", !!anim[cle]);
+      b.setAttribute("aria-pressed", anim[cle] ? "true" : "false");
+    };
+    b.onclick = () => { anim[cle] = !anim[cle]; appliquerAnimations(); maj(); if (apres) apres(); };
+    maj();
+    retours.appendChild(b);
+  };
+  bascule("Son", "son", () => { if (anim.son) jouerSon("fusion", 16); });
+  bascule("Vibration", "vibration", () => { if (anim.vibration) vibrer(20); });
+
+  const curseur = document.getElementById("curseur-vitesse");
+  curseur.value = anim.vitesse;
+  document.getElementById("valeur-vitesse").textContent = "x" + anim.vitesse.toFixed(1);
+
+  const note = document.getElementById("note-mouvement");
+  const messages = [];
+  if (mouvementReduit())
+    messages.push("Ton système demande de limiter les animations : le jeu a démarré sans effets.");
+  if (!APPAREIL_TACTILE)
+    messages.push("La vibration ne s'applique qu'aux appareils tactiles.");
+  note.textContent = messages.join(" ");
+}
+
+document.getElementById("curseur-vitesse").addEventListener("input", (e) => {
+  anim.vitesse = parseFloat(e.target.value);
+  document.getElementById("valeur-vitesse").textContent = "x" + anim.vitesse.toFixed(1);
+  appliquerAnimations();
+});
+
+document.getElementById("curseur-vitesse").addEventListener("change", apercuAnimations);
+
+/* Rejoue les effets sur les tuiles presentes, pour juger d'un reglage
+   sans avoir a jouer un coup */
+function apercuAnimations() {
+  if (animationEnCours) return;
+  const classeApp = APPARITIONS[anim.apparition];
+  const classeFus = FUSIONS[anim.fusion];
+  [...elPlateau.querySelectorAll(".tuile")].forEach((el, i) => {
+    el.classList.remove(...CLASSES_ANIM);
+    void el.offsetWidth;
+    const classe = (i % 2 === 0) ? classeApp : classeFus;
+    if (classe) el.classList.add(classe);
+  });
+}
+
+document.getElementById("btn-apercu-anim").addEventListener("click", apercuAnimations);
+
+document.getElementById("btn-reinitialiser-anim").addEventListener("click", () => {
+  anim = { ...ANIM_DEFAUT };
+  appliquerAnimations();
+  construirePanneauAnim();
+  apercuAnimations();
+});
+
+/* ─── Panneau Parties ───────────────────────────────────── */
+let filtreTaille = 0;      // 0 = toutes les tailles
+let filtreBot = "tout";    // "tout" | "solo" | "bot"
+
+function partiesFiltrees() {
+  return partiesJouees.filter(p =>
+    (filtreTaille === 0 || p.t === filtreTaille) &&
+    (filtreBot === "tout" || (filtreBot === "bot" ? !!p.bot : !p.bot)));
+}
+
+function construirePanneauParties() {
+  // filtres : seulement les tailles reellement jouees
+  const taillesJouees = [...new Set(partiesJouees.map(p => p.t))].sort((a, b) => a - b);
+  if (filtreTaille !== 0 && !taillesJouees.includes(filtreTaille)) filtreTaille = 0;
+
+  rangeeChoix("liste-filtres",
+    [{ libelle: "Toutes", valeur: 0 }]
+      .concat(taillesJouees.map(t => ({ libelle: t + " x " + t, valeur: t }))),
+    filtreTaille,
+    (v) => { filtreTaille = v; majAffichageParties(); });
+
+  const nbSolo = partiesJouees.filter(p => !p.bot).length;
+  const nbBot  = partiesJouees.filter(p => !!p.bot).length;
+
+  rangeeChoix("liste-filtres-bot",
+    [{ libelle: "Tout (" + partiesJouees.length + ")", valeur: "tout" },
+     { libelle: "Solo (" + nbSolo + ")", valeur: "solo" },
+     { libelle: "Avec bot (" + nbBot + ")", valeur: "bot" }],
+    filtreBot,
+    (v) => { filtreBot = v; majAffichageParties(); });
+
+  majAffichageParties();
+}
+
+/* ─── Revoir une partie ─────────────────────────────────────
+   Une partie tient dans sa graine et la suite de ses coups : tout le
+   reste s'en deduit, avec les memes regles que la partie jouee. */
+function rejouerFilm({ g, t, k }) {
+  const hasard = creerAlea(g);
+  let liste = [], points = 0;
+  const images = [];
+  const poser = () => { const n = tirerTuile(liste, t, hasard); if (n) liste.push(n); };
+  const photo = () => {
+    const grille = Array.from({ length: t }, () => new Array(t).fill(0));
+    for (const x of liste) grille[x.ligne][x.colonne] = x.valeur;
+    images.push({ grille, score: points });
+  };
+  poser(); poser(); photo();
+  for (const lettre of k) {
+    const r = appliquerMouvement(liste, t, DIRECTION_DE[lettre]);
+    if (!r.aBouge) break;                    // film abime : on s'arrete la
+    points += r.gain;
+    liste = liste.filter(x => !x.absorbee)
+                 .map(x => ({ valeur: x.valeurFinale || x.valeur, ligne: x.ligne, colonne: x.colonne }));
+    poser(); photo();
+  }
+  return images;
+}
+
+const FILMS_GARDES = 60;                     // au-dela, seule la meilleure partie garde le sien
+const VITESSES_FILM = [{ libelle: "x1", valeur: 4 }, { libelle: "x4", valeur: 16 }, { libelle: "x16", valeur: 64 }];
+let filmOuvert = null, positionFilm = 0, vitesseFilm = 16, filmEnLecture = false, derniereImage = 0;
+
+function allegerFilms() {
+  const meilleure = partiesJouees.reduce((m, p) => (p.k && (!m || p.s > m.s) ? p : m), null);
+  partiesJouees.slice(0, -FILMS_GARDES).forEach(p => { if (p !== meilleure) { delete p.k; delete p.g; } });
+}
+
+function construireListeFilms() {
+  const avec = partiesFiltrees().filter(p => p.k);
+  const meilleure = avec.reduce((m, p) => (!m || p.s > m.s ? p : m), null);
+  const montrees = avec.slice(-8).reverse();
+  if (meilleure && !montrees.includes(meilleure)) montrees.unshift(meilleure);
+
+  const zone = document.getElementById("liste-films");
+  zone.innerHTML = montrees.length ? "" : '<div class="note">Les prochaines parties terminées pourront se revoir ici, coup par coup.</div>';
+  for (const p of montrees) {
+    const ligne = document.createElement("div");
+    ligne.className = "ligne-film";
+    const quand = new Date(p.d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+    ligne.innerHTML = "<div><b>" + p.s.toLocaleString("fr-FR") + " points</b>" +
+      (p === meilleure ? '<span class="pastille">meilleure</span>' : "") + (p.bot ? '<span class="pastille">bot</span>' : "") +
+      "<br>" + quand + " · " + p.t + " x " + p.t + " · tuile " + p.m + " · " + p.c + " coups</div>";
+    const b = document.createElement("button");
+    b.textContent = "Revoir";
+    b.setAttribute("aria-label", "Revoir la partie du " + quand + ", " + p.s + " points");
+    b.onclick = () => ouvrirFilm(p);
+    ligne.appendChild(b);
+    zone.appendChild(ligne);
+  }
+}
+
+function ouvrirFilm(p) {
+  filmOuvert = { t: p.t, images: rejouerFilm(p) };
+  const fin = filmOuvert.images.length - 1;
+  // une longue partie part plus vite : le film dure trente secondes environ
+  vitesseFilm = fin > 1000 ? 64 : fin > 240 ? 16 : 4;
+  positionFilm = 0;
+  document.getElementById("film").classList.remove("cache");
+  const temps = document.getElementById("film-temps");
+  temps.max = fin; temps.value = 0;
+  rangeeChoix("film-vitesses", VITESSES_FILM, vitesseFilm, (v) => { vitesseFilm = v; });
+
+  const grille = document.getElementById("film-grille");
+  grille.innerHTML = "";
+  grille.style.gridTemplateColumns = "repeat(" + p.t + ", 1fr)";
+  for (let i = 0; i < p.t * p.t; i++) grille.appendChild(document.createElement("div"));
+  dessinerFilm();
+  document.getElementById("film").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  lireFilm(true);
+}
+
+function dessinerFilm() {
+  const { images, t } = filmOuvert, image = images[positionFilm];
+  const cases = document.getElementById("film-grille").children;
+  const cote = cases[0].offsetWidth;
+  image.grille.flat().forEach((v, i) => {
+    const c = cases[i];
+    if (c.dataset.v === String(v)) return;
+    c.dataset.v = v;
+    c.textContent = v || "";
+    c.style.background = v ? fondDe(v) : "";
+    if (v) { c.style.color = couleurTexte(fondDe(v)); c.style.fontSize = Math.round(cote * tailleChiffres(v)) + "px"; }
+  });
+  document.getElementById("film-temps").value = positionFilm;
+  document.getElementById("film-coup").textContent = "coup " + positionFilm + " / " + (images.length - 1) +
+    " · " + image.score.toLocaleString("fr-FR") + " points";
+}
+
+function lireFilm(lecture) {
+  if (!filmOuvert) return;
+  const fin = filmOuvert.images.length - 1;
+  if (lecture && positionFilm >= fin) positionFilm = 0;
+  const demarre = lecture && !filmEnLecture;
+  filmEnLecture = lecture;
+  document.getElementById("btn-film").textContent = lecture ? "Pause" : "Lire";
+  if (!demarre) return;
+
+  derniereImage = performance.now();
+  let reste = 0;
+  const avancer = (t) => {
+    if (!filmEnLecture || !filmOuvert) return;
+    reste += Math.min(200, t - derniereImage) * vitesseFilm / 1000;
+    derniereImage = t;
+    const pas = Math.floor(reste);
+    if (pas > 0) {
+      reste -= pas;
+      positionFilm = Math.min(filmOuvert.images.length - 1, positionFilm + pas);
+      dessinerFilm();
+      if (positionFilm >= filmOuvert.images.length - 1) { lireFilm(false); return; }
+    }
+    requestAnimationFrame(avancer);
+  };
+  requestAnimationFrame(avancer);
+}
+
+function fermerFilm() {
+  filmEnLecture = false;
+  filmOuvert = null;
+  document.getElementById("film").classList.add("cache");
+}
+
+document.getElementById("btn-film").addEventListener("click", () => lireFilm(!filmEnLecture));
+document.getElementById("film-temps").addEventListener("input", (e) => {
+  lireFilm(false);
+  positionFilm = parseInt(e.target.value, 10);
+  dessinerFilm();
+});
+
+function majAffichageParties() {
+  fermerFilm();
+  construireListeFilms();
+  const parties = partiesFiltrees();
+  const n = parties.length;
+  const scores = parties.map(p => p.s);
+  const meilleur = n ? Math.max(...scores) : 0;
+  const moyen = n ? Math.round(scores.reduce((a, b) => a + b, 0) / n) : 0;
+  const maxTuile = n ? Math.max(...parties.map(p => p.m)) : 0;
+  const coupsTotal = parties.reduce((a, p) => a + p.c, 0);
+
+  document.getElementById("resume-parties").innerHTML = [
+    ["Parties", n], ["Meilleur score", meilleur], ["Score moyen", moyen],
+    ["Meilleure tuile", maxTuile], ["Coups joués", coupsTotal]
+  ].map(([l, v]) =>
+    '<div><div class="libelle">' + l + '</div><div class="valeur">' + v + '</div></div>'
+  ).join("");
+
+  const libTaille = filtreTaille === 0 ? "toutes tailles" : filtreTaille + "x" + filtreTaille;
+  const libBot = filtreBot === "tout" ? "solo et bot"
+               : filtreBot === "solo" ? "solo uniquement" : "avec bot";
+  document.getElementById("zone-courbe").innerHTML =
+    dessinerCourbe(scores.slice(-60), libTaille + ", " + libBot);
+
+  const comptes = new Map();
+  for (const p of parties) comptes.set(p.m, (comptes.get(p.m) || 0) + 1);
+  const cles = [...comptes.keys()].sort((a, b) => a - b);
+  const maxCompte = cles.length ? Math.max(...cles.map(k => comptes.get(k))) : 1;
+
+  document.getElementById("repartition").innerHTML = cles.length
+    ? cles.map(k =>
+        '<div class="barre-ligne"><span class="etiquette">' + k + '</span>' +
+        '<span class="piste"><span class="remplissage" style="width:' +
+        (comptes.get(k) / maxCompte * 100) + '%"></span></span>' +
+        '<span class="compte">' + comptes.get(k) + '</span></div>').join("")
+    : '<div class="note">Aucune partie terminée pour cette sélection.</div>';
+}
+
+/* Courbe des scores, en SVG pur : aucune librairie */
+function dessinerCourbe(scores, sousTitre) {
+  if (scores.length < 2)
+    return '<div class="note">Il faut au moins deux parties terminées pour tracer une courbe.</div>';
+
+  const L = 440, H = 130, marge = 10, margeBas = 18;
+  const max = Math.max(...scores);
+  const pointX = i => marge + i * (L - 2 * marge) / (scores.length - 1);
+  const pointY = s => H - margeBas - (s / (max || 1)) * (H - marge - margeBas);
+
+  const points = scores.map((s, i) => pointX(i).toFixed(1) + "," + pointY(s).toFixed(1)).join(" ");
+  const zone = marge + "," + (H - margeBas) + " " + points + " " +
+               pointX(scores.length - 1).toFixed(1) + "," + (H - margeBas);
+  const moyenne = scores.reduce((a, b) => a + b, 0) / scores.length;
+  const yMoy = pointY(moyenne).toFixed(1);
+
+  return '<svg class="courbe" viewBox="0 0 ' + L + ' ' + H + '" preserveAspectRatio="none" ' +
+    'role="img" aria-label="Progression des scores sur ' + scores.length + ' parties, ' +
+    'maximum ' + max + ', moyenne ' + Math.round(moyenne) + '">' +
+    '<polygon class="zone" points="' + zone + '"/>' +
+    '<line class="repere" x1="' + marge + '" y1="' + yMoy + '" x2="' + (L - marge) + '" y2="' + yMoy + '"/>' +
+    '<polyline points="' + points + '"/>' +
+    '<text x="' + marge + '" y="' + (H - 4) + '">' + scores.length + ' parties &middot; ' + sousTitre + '</text>' +
+    '<text x="' + (L - marge) + '" y="' + (H - 4) + '" text-anchor="end">' +
+      'max ' + max + ' &middot; moyenne ' + Math.round(moyenne) + '</text>' +
+    '</svg>';
+}
+
+document.getElementById("btn-effacer-historique").addEventListener("click", () => {
+  partiesJouees = [];
+  filtreTaille = 0;
+  effacer(CLES.parties);
+  construirePanneauParties();
+  majInterface();
+});
+
+/* ══════════════════════════════════════════════════════════
+   12. TESTS AUTOMATISES
+   ══════════════════════════════════════════════════════════ */
+
+/*
+  Rejoue un coup en passant par `appliquerMouvement`, c'est-a-dire par
+  le code reellement utilise pendant une partie, et renvoie le
+  resultat sous forme de grille de nombres. Permet de comparer le
+  moteur du jeu a la version pure `glisser`.
+*/
+function simulerAvecTuiles(grille, direction) {
+  const n = grille.length;
+  const liste = [];
+  let id = 1;
+  for (let l = 0; l < n; l++)
+    for (let c = 0; c < n; c++)
+      if (grille[l][c]) liste.push({ id: id++, valeur: grille[l][c], ligne: l, colonne: c });
+
+  const r = appliquerMouvement(liste, n, direction);
+
+  const sortie = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (const t of liste) {
+    if (t.absorbee) continue;
+    sortie[t.ligne][t.colonne] = t.valeurFinale || t.valeur;
+  }
+  return { grille: sortie, gain: r.gain, aBouge: r.aBouge };
+}
+
+/* Grille aleatoire plausible : cases vides et puissances de deux */
+function grilleAleatoire(n) {
+  const g = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (let l = 0; l < n; l++)
+    for (let c = 0; c < n; c++) {
+      const d = Math.random();
+      if (d < 0.35) g[l][c] = 0;
+      else g[l][c] = Math.pow(2, 1 + Math.floor(Math.random() * 6));
+    }
+  return g;
+}
+
+function lancerTests() {
+  const resultats = [];
+  const verifier = (nom, obtenu, attendu) => {
+    const o = JSON.stringify(obtenu), a = JSON.stringify(attendu);
+    resultats.push({ nom, ok: o === a, obtenu: o, attendu: a });
+  };
+
+  const L = (...lignes) => lignes.map(l => l.slice());
+  const Z4 = [[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+
+  // ─── Fusions simples ───
+  verifier("[2,2,4,4] gauche", glisser(L([2,2,4,4], ...Z4), "gauche").grille[0], [4,8,0,0]);
+  verifier("[2,2,4,4] droite", glisser(L([2,2,4,4], ...Z4), "droite").grille[0], [0,0,4,8]);
+  verifier("[4,4,4,4] gauche : deux fusions distinctes",
+    glisser(L([4,4,4,4], ...Z4), "gauche").grille[0], [8,8,0,0]);
+  verifier("[2,2,2,2] gauche", glisser(L([2,2,2,2], ...Z4), "gauche").grille[0], [4,4,0,0]);
+
+  // ─── Pas de double fusion ───
+  verifier("[2,2,2,0] gauche : fusion du côté poussé",
+    glisser(L([2,2,2,0], ...Z4), "gauche").grille[0], [4,2,0,0]);
+  verifier("[2,2,2,0] droite : symétrique",
+    glisser(L([2,2,2,0], ...Z4), "droite").grille[0], [0,0,2,4]);
+  verifier("[4,4,8,0] gauche : le 8 ne refusionne pas",
+    glisser(L([4,4,8,0], ...Z4), "gauche").grille[0], [8,8,0,0]);
+
+  // ─── Glissement sans fusion ───
+  verifier("[0,0,0,2] gauche", glisser(L([0,0,0,2], ...Z4), "gauche").grille[0], [2,0,0,0]);
+  verifier("[2,0,0,2] gauche : fusion à distance",
+    glisser(L([2,0,0,2], ...Z4), "gauche").grille[0], [4,0,0,0]);
+  verifier("[0,2,0,4] droite", glisser(L([0,2,0,4], ...Z4), "droite").grille[0], [0,0,2,4]);
+
+  // ─── Coups invalides ───
+  verifier("[2,4,2,4] gauche : aucun mouvement",
+    glisser(L([2,4,2,4], ...Z4), "gauche").aBouge, false);
+  verifier("grille vide : aucun mouvement",
+    glisser(L([0,0,0,0], ...Z4), "haut").aBouge, false);
+  verifier("[4,2,0,0] gauche : déjà compacte",
+    glisser(L([4,2,0,0], ...Z4), "gauche").aBouge, false);
+
+  // ─── Colonnes ───
+  const colonne = [[2,0,0,0],[2,0,0,0],[4,0,0,0],[4,0,0,0]];
+  verifier("colonne vers le haut", glisser(colonne, "haut").grille.map(l => l[0]), [4,8,0,0]);
+  verifier("colonne vers le bas",  glisser(colonne, "bas").grille.map(l => l[0]),  [0,0,4,8]);
+
+  // ─── Score ───
+  verifier("gain de [2,2,4,4] gauche", glisser(L([2,2,4,4], ...Z4), "gauche").gain, 12);
+  verifier("gain de [8,8,8,8] gauche", glisser(L([8,8,8,8], ...Z4), "gauche").gain, 32);
+  verifier("gain d'un simple glissement", glisser(L([0,0,0,2], ...Z4), "gauche").gain, 0);
+
+  // ─── Fin de partie ───
+  verifier("plateau plein sans fusion possible",
+    coupPossibleGrille([[2,4,2,4],[4,2,4,2],[2,4,2,4],[4,2,4,2]]), false);
+  verifier("plateau plein avec une fusion possible",
+    coupPossibleGrille([[2,4,2,4],[4,2,4,2],[2,4,2,4],[4,2,2,4]]), true);
+  verifier("plateau avec une case libre",
+    coupPossibleGrille([[2,4,2,4],[4,2,4,2],[2,4,2,4],[4,2,4,0]]), true);
+
+  // ─── Autres tailles ───
+  verifier("grille 3x3, [2,2,2] gauche",
+    glisser([[2,2,2],[0,0,0],[0,0,0]], "gauche").grille[0], [4,2,0]);
+  verifier("grille 5x5, [2,2,2,2,4] gauche",
+    glisser([[2,2,2,2,4],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]],
+            "gauche").grille[0], [4,4,4,0,0]);
+
+  // ─── Purete ───
+  const original = L([2,2,4,4], ...Z4);
+  const copie = JSON.stringify(original);
+  glisser(original, "gauche");
+  verifier("glisser() ne modifie pas la grille d'entrée", JSON.stringify(original), copie);
+
+  /*
+    ─── Test croise : le moteur du jeu contre la version pure ───
+    Les regles existent en deux endroits : `appliquerMouvement`, qui
+    joue la partie, et `glisser`, sur laquelle portent les tests
+    ci-dessus. Sans cette comparaison, les deux pourraient diverger
+    sans qu'aucun test ne s'en apercoive.
+  */
+  let divergences = 0, comparaisons = 0, exemple = null;
+  for (const n of [3, 4, 5, 6]) {
+    for (let essai = 0; essai < 150; essai++) {
+      const g = grilleAleatoire(n);
+      for (const dir of DIRECTIONS) {
+        const a = glisser(g, dir);
+        const b = simulerAvecTuiles(g, dir);
+        comparaisons++;
+        if (JSON.stringify(a.grille) !== JSON.stringify(b.grille) ||
+            a.gain !== b.gain || a.aBouge !== b.aBouge) {
+          divergences++;
+          if (!exemple) exemple = { grille: g, dir, pur: a, moteur: b };
+        }
+      }
+    }
+  }
+  resultats.push({
+    nom: "test croisé moteur/version pure (" + comparaisons + " comparaisons)",
+    ok: divergences === 0,
+    obtenu: divergences + " divergence(s)" + (exemple ? " ex. " + JSON.stringify(exemple) : ""),
+    attendu: "0 divergence"
+  });
+
+  /*
+    ─── Le film ───
+    Il se fabrique avec le moteur du jeu : on le confronte a la version
+    pure. Entre deux images, il doit y avoir le coup, puis une seule
+    tuile de plus.
+  */
+  let ecarts = 0, images = 0;
+  for (const n of [3, 4, 5, 6]) {
+    const hasard = creerAlea(1000 + n);
+    let k = "";
+    for (let i = 0; i < 120; i++) {
+      const avant = rejouerFilm({ g: 77 + n, t: n, k }).pop().grille;
+      const permis = DIRECTIONS.filter(d => glisser(avant, d).aBouge);
+      if (!permis.length) break;
+      const d = permis[Math.floor(hasard() * permis.length)];
+      k += LETTRES[d];
+      const apres = rejouerFilm({ g: 77 + n, t: n, k }).pop().grille.flat(), pur = glisser(avant, d).grille.flat();
+      const differentes = apres.map((v, j) => [pur[j], v]).filter(([a, b]) => a !== b);
+      images++;
+      if (differentes.length !== 1 || differentes[0][0] !== 0 || differentes[0][1] > 4) ecarts++;
+    }
+  }
+  verifier("film conforme aux règles (" + images + " coups)", ecarts, 0);
+  verifier("un film rejoué deux fois donne la même partie",
+    rejouerFilm({ g: 42, t: 4, k: "GHGHDB" }), rejouerFilm({ g: 42, t: 4, k: "GHGHDB" }));
+
+  // ─── Defis ───
+  const vide = [[2,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,2]];
+  const avecMax = (v, l, c) => { const g = L(...vide); g[l][c] = v; return g; };
+  verifier("défi en cours", arbitrer({ cible: 512, maxCoups: 300 }, vide, 10), null);
+  verifier("cible atteinte au dernier coup permis", arbitrer({ cible: 512, maxCoups: 300 }, avecMax(512, 1, 1), 300), "gagne");
+  verifier("coups épuisés", arbitrer({ cible: 512, maxCoups: 300 }, avecMax(256, 1, 1), 300) !== null, true);
+  verifier("coin tenu", arbitrer({ cible: 512, coin: true }, avecMax(64, 0, 3), 50), null);
+  verifier("coin quitté", arbitrer({ cible: 512, coin: true }, avecMax(64, 1, 3), 50) === null, false);
+  verifier("coin libre avant la tuile 32", arbitrer({ cible: 512, coin: true }, avecMax(16, 1, 1), 5), null);
+  verifier("trop de tuiles", arbitrer({ cible: 256, maxTuiles: 2 }, avecMax(4, 1, 1), 5) === null, false);
+  verifier("seule la direction interdite reste", arbitrer({ cible: 512, interdit: "haut" },
+    [[0,0,0,0],[2,4,2,4],[4,2,4,2],[2,4,2,4]], 5) === null, false);
+  verifier("le défi du jour change chaque jour",
+    new Set(["2026-12-25", "2026-12-26", "2027-01-01"].map(graineDuJour)).size, 3);
+
+  const echecs = resultats.filter(r => !r.ok);
+  return { total: resultats.length, echecs: echecs.length, resultats };
+}
+
+document.getElementById("btn-tests").addEventListener("click", () => {
+  const zone = document.getElementById("resultat-tests");
+  const r = lancerTests();
+  const lignes = r.resultats.map(t => t.ok
+    ? '<span class="ok">OK  </span> ' + t.nom
+    : '<span class="echec">ÉCHEC</span> ' + t.nom +
+      '\n        obtenu ' + t.obtenu + '\n        attendu ' + t.attendu);
+  zone.innerHTML =
+    (r.echecs === 0
+      ? '<span class="ok">' + r.total + ' tests passés, aucun échec.</span>'
+      : '<span class="echec">' + r.echecs + ' échec(s) sur ' + r.total + ' tests.</span>') +
+    "\n\n" + lignes.join("\n");
+  zone.classList.remove("cache");
+});
+
+let botActif = false;
+let vitesseBot = 180;          // ms entre deux coups
+let minuteurBot = null;
+let bancEnCours = false;
+let optimEnCours = false;
+let nbPartiesBanc = 25;
+
+/* ─── Le calcul se fait a cote de la page ─────────────────
+   Un Web Worker tire du bloc « cerveau » de ce meme fichier : rien a
+   telecharger, et l'image ne se fige plus pendant que le bot reflechit.
+   Un pour le coup a jouer, un pour le banc d'essai, qui ne s'attendent
+   pas. Si le navigateur refuse, le calcul revient dans la page. */
+const cerveaux = {};
+let numeroDemande = 0;
+
+function ouvrirCerveau(type) {
+  if (type in cerveaux) return cerveaux[type];
+  const attentes = new Map();
+  const dansLaPage = (demande, ok) => setTimeout(() => ok(repondre(demande)), 0);
+  let ouvrier = null;
+  try {
+    const source = document.getElementById("cerveau").textContent;
+    ouvrier = new Worker(URL.createObjectURL(new Blob([source], { type: "text/javascript" })));
+    ouvrier.onmessage = (e) => {
+      const attente = attentes.get(e.data.numero);
+      attentes.delete(e.data.numero);
+      if (attente) attente.ok(e.data.reponse);
+    };
+    ouvrier.onerror = () => {
+      ouvrier = null;
+      attentes.forEach(({ demande, ok }) => dansLaPage(demande, ok));
+      attentes.clear();
+    };
+  } catch (e) { ouvrier = null; }
+
+  return cerveaux[type] = (demande) => new Promise((ok) => {
+    if (!ouvrier) { dansLaPage(demande, ok); return; }
+    const numero = ++numeroDemande;
+    attentes.set(numero, { demande, ok });
+    ouvrier.postMessage({ ...demande, numero });
+  });
+}
+
+const demander = (demande) => ouvrirCerveau(demande.type)(demande);
+
+/* ─── Boucle de jeu du bot ──────────────────────────────── */
+const NOMS_DIRECTION = { gauche: "←", droite: "→", haut: "↑", bas: "↓" };
+
+/* Renvoie "joue", "aucun" s'il n'y a plus de coup, ou "perime" si la
+   partie a bouge pendant le calcul : la reponse ne vaut alors plus rien. */
+async function coupDuBot() {
+  const numero = ++demandeBot;
+  const choix = await demander({ type: "coup", grille: versGrille(), cfg: configActuelle() });
+  if (numero !== demandeBot || animationEnCours || partieTerminee) return "perime";
+
+  if (!choix.direction) {
+    majInfoBot("Aucun coup possible.", choix);
+    return "aucun";
+  }
+
+  marquerCoupDuBot();   // la partie bascule en categorie « avec bot »
+  majInfoBot(null, choix);
+  jouerCoup(choix.direction);
+  return "joue";
+}
+
+function majInfoBot(message, choix) {
+  const el = document.getElementById("info-bot");
+  if (!el) return;
+  if (message) { el.textContent = message; return; }
+  el.innerHTML =
+    "coup choisi     " + NOMS_DIRECTION[choix.direction] + "  " + choix.direction + "\n" +
+    "profondeur      " + choix.profondeur +
+      (profondeurChoisie === 0 ? " (auto)" : " (fixée)") + "\n" +
+    "positions       " + choix.noeuds.toLocaleString("fr-FR") + "\n" +
+    "temps de calcul " + choix.duree.toFixed(1) + " ms\n" +
+    "évaluation      " + choix.note.toFixed(1);
+  el.style.whiteSpace = "pre";
+}
+
+/* Change a chaque demarrage : une boucle arretee pendant son calcul ne
+   reprend pas la main quand la reponse arrive. */
+let numeroBoucle = 0;
+
+async function boucleBot(boucle) {
+  const finie = () => !botActif || boucle !== numeroBoucle;
+  if (finie()) return;
+
+  if (partieTerminee) { arreterBot("Partie terminée."); return; }
+
+  // on attend la fin de l'animation en cours plutot que de la bousculer
+  if (animationEnCours) { minuteurBot = setTimeout(() => boucleBot(boucle), 20); return; }
+
+  const issue = await coupDuBot();
+  if (finie()) return;
+  if (issue === "aucun") { arreterBot("Aucun coup possible."); return; }
+
+  minuteurBot = setTimeout(() => boucleBot(boucle), issue === "perime" ? 20 : vitesseBot);
+}
+
+function botRefuse() {
+  if (!defi) return false;
+  refuser("Un défi se joue sans le bot");
+  majInfoBot("Un défi se joue sans le bot.");
+  return true;
+}
+
+function demarrerBot() {
+  if (botActif || partieTerminee || botRefuse()) return;
+  botActif = true;
+  elPlateau.classList.add("pilote-par-bot");
+  majBoutonBot();
+  annoncer("Bot démarré.");
+  boucleBot(++numeroBoucle);
+}
+
+function arreterBot(raison) {
+  botActif = false;
+  demandeBot++;
+  clearTimeout(minuteurBot);
+  elPlateau.classList.remove("pilote-par-bot");
+  majBoutonBot();
+  if (raison) {
+    const el = document.getElementById("info-bot");
+    if (el) el.textContent = raison;
+  }
+  annoncer("Bot arrêté.");
+}
+
+function basculerBot() { botActif ? arreterBot(null) : demarrerBot(); }
+
+function majBoutonBot() {
+  const b = document.getElementById("btn-bascule-bot");
+  if (!b) return;
+  b.textContent = "Bot : " + (botActif ? "en marche" : "arrêté");
+  b.classList.toggle("actif", botActif);
+  b.setAttribute("aria-pressed", botActif ? "true" : "false");
+}
+
+/* ══════════════════════════════════════════════════════════
+   BANC D'ESSAI A GRAINES FIXES
+   ══════════════════════════════════════════════════════════
+   Le score d'une partie de 2048 est extremement bruyant : sur nos
+   premieres mesures, des reglages identiques donnaient des scores
+   allant de 7 000 a 40 000. Comparer deux configurations sur des
+   parties differentes ne prouve donc rien.
+
+   La parade : un generateur pseudo-aleatoire a graine. Chaque
+   configuration rejoue exactement les memes sequences de tuiles.
+   On ne compare plus deux echantillons du hasard, mais deux joueurs
+   sur les memes parties — et l'essentiel du bruit disparait.
+   ══════════════════════════════════════════════════════════ */
+
 function statistiques(res) {
   const n = res.length;
   const sc = res.map(r => r.score).sort((a, b) => a - b);
@@ -2769,7 +3645,7 @@ function statistiques(res) {
 function formaterStats(s, titre) {
   const pc = (x) => (x * 100).toFixed(0) + "%";
   return titre + " (" + s.n + " parties)\n" +
-    "  score median   " + s.mediane.toLocaleString("fr-FR") + "\n" +
+    "  score médian   " + s.mediane.toLocaleString("fr-FR") + "\n" +
     "  score moyen    " + s.moyenne.toLocaleString("fr-FR") + "\n" +
     "  min / max      " + s.min.toLocaleString("fr-FR") + " / " + s.max.toLocaleString("fr-FR") + "\n" +
     "  atteint 1024   " + pc(s.t1024) + "\n" +
@@ -2777,17 +3653,6 @@ function formaterStats(s, titre) {
     "  atteint 4096   " + pc(s.t4096) + "\n" +
     "  coups moyens   " + s.coups + "\n" +
     "  max dans coin  " + pc(s.retention);
-}
-
-/* ─── Configurations : capture et restauration ──────────── */
-function configActuelle() {
-  return { POIDS: { ...POIDS }, modeEvaluation, profondeurChoisie };
-}
-
-function appliquerConfig(cfg) {
-  POIDS = { ...cfg.POIDS };
-  modeEvaluation = cfg.modeEvaluation;
-  profondeurChoisie = cfg.profondeurChoisie;
 }
 
 function champion() {
@@ -2799,31 +3664,18 @@ function champion() {
 }
 
 /*
-  Execute une serie de parties par tranches, en rendant la main au
-  navigateur entre chaque : l'interface reste utilisable et le bouton
-  Arreter repond immediatement.
+  Execute une serie de parties l'une apres l'autre, a cote de la page :
+  l'interface reste fluide et le bouton Arreter repond apres la partie
+  en cours.
 */
-function serieDeParties(nb, cfg, surProgression, surFin) {
+async function serieDeParties(nb, cfg, surProgression, surFin) {
   const resultats = [];
-  const sauvegarde = configActuelle();
-  let i = 0;
-
-  const tranche = () => {
-    if (!bancEnCours) { appliquerConfig(sauvegarde); surFin(resultats, true); return; }
-
-    const limite = performance.now() + 60;
-    while (i < nb && performance.now() < limite) {
-      appliquerConfig(cfg);
-      resultats.push(simulerPartie(GRAINES[i % GRAINES.length]));
-      i++;
-    }
-    appliquerConfig(sauvegarde);
-
-    if (i >= nb) { surFin(resultats, false); return; }
-    surProgression(i, nb);
-    setTimeout(tranche, 0);
-  };
-  setTimeout(tranche, 0);
+  for (let i = 0; i < nb; i++) {
+    if (!bancEnCours) { surFin(resultats, true); return; }
+    resultats.push(await demander({ type: "partie", cfg, graine: GRAINES[i % GRAINES.length] }));
+    if (i + 1 < nb) surProgression(i + 1, nb);
+  }
+  surFin(resultats, !bancEnCours);
 }
 
 function demarrerBanc() {
@@ -2856,10 +3708,10 @@ function lancerBanc(nb) {
   serieDeParties(nb, configActuelle(),
     (fait, total) => ecrireBanc("Mesure : " + fait + " / " + total + " parties"),
     (res, interrompu) => {
-      if (res.length === 0) { ecrireBanc("Arrete avant la premiere partie."); terminerBanc(); return; }
+      if (res.length === 0) { ecrireBanc("Arrêté avant la première partie."); terminerBanc(); return; }
       ecrireBanc(formaterStats(statistiques(res),
-        (interrompu ? "Arrete — " : "") + "Reglage actuel") +
-        "\n  duree         " + ((performance.now() - debut) / 1000).toFixed(1) + " s");
+        (interrompu ? "Arrêté — " : "") + "Réglage actuel") +
+        "\n  durée          " + ((performance.now() - debut) / 1000).toFixed(1) + " s");
       terminerBanc();
     });
 }
@@ -2874,14 +3726,14 @@ function lancerComparaison(nb) {
   const champ = champion();
   if (!champ) {
     document.getElementById("resultat-banc").classList.remove("cache");
-    ecrireBanc("Aucun champion enregistre.\nUtilisez « Sacrer champion » pour figer le reglage actuel comme reference.");
+    ecrireBanc("Aucun champion enregistré.\nUtilise « Sacrer champion » pour figer le réglage actuel comme référence.");
     return;
   }
   demarrerBanc();
   ecrireBanc("Comparaison en cours...");
 
   serieDeParties(nb, configActuelle(),
-    (f, t) => ecrireBanc("Reglage actuel : " + f + " / " + t),
+    (f, t) => ecrireBanc("Réglage actuel : " + f + " / " + t),
     (resActuel, interrompu1) => {
       if (interrompu1) { ecrireBanc("Comparaison interrompue."); terminerBanc(); return; }
 
@@ -2898,18 +3750,18 @@ function lancerComparaison(nb) {
           }
           const ecart = sA.mediane - sC.mediane;
           const verdict = gagnees > perdues && ecart > 0
-            ? "Le reglage actuel semble MEILLEUR."
+            ? "Le réglage actuel semble MEILLEUR."
             : gagnees < perdues && ecart < 0
               ? "Le champion reste MEILLEUR."
               : "Match nul : rien ne permet de trancher.";
 
           ecrireBanc(
-            formaterStats(sA, "Reglage actuel") + "\n\n" +
+            formaterStats(sA, "Réglage actuel") + "\n\n" +
             formaterStats(sC, "Champion") + "\n\n" +
-            "Sur les memes graines :\n" +
-            "  parties gagnees " + gagnees + " / perdues " + perdues +
+            "Sur les mêmes graines :\n" +
+            "  parties gagnées " + gagnees + " / perdues " + perdues +
             " / nulles " + (resActuel.length - gagnees - perdues) + "\n" +
-            "  ecart de mediane " + (ecart >= 0 ? "+" : "") + ecart.toLocaleString("fr-FR") + "\n\n" +
+            "  écart de médiane " + (ecart >= 0 ? "+" : "") + ecart.toLocaleString("fr-FR") + "\n\n" +
             verdict);
           terminerBanc();
         });
@@ -2962,7 +3814,7 @@ function lancerOptimisation() {
     POIDS = { ...meilleureConfig.POIDS };
     sauvegarderBot();
     construirePanneauBot();
-    journal.push(interrompu ? "— interrompu —" : "— termine —");
+    journal.push(interrompu ? "— interrompu —" : "— terminé —");
     journal.push("poids retenus : " + cles.map(k => k + "=" + POIDS[k].toFixed(2)).join("  "));
     afficher("");
     optimEnCours = false;
@@ -3007,20 +3859,20 @@ function lancerOptimisation() {
         meilleureNote = note;
         meilleureConfig = essai.cfg;
         journal.push("+ " + essai.cle + " = " + essai.valeur.toFixed(2) +
-                     "  mediane " + note.toLocaleString("fr-FR") + "  (retenu)");
+                     "  médiane " + note.toLocaleString("fr-FR") + "  (retenu)");
       } else {
         journal.push("  " + essai.cle + " = " + essai.valeur.toFixed(2) +
-                     "  mediane " + note.toLocaleString("fr-FR"));
+                     "  médiane " + note.toLocaleString("fr-FR"));
       }
       suivant();
     });
   };
 
   // point de depart : le reglage courant
-  afficher("mesure du point de depart...");
+  afficher("mesure du point de départ...");
   evaluerConfig(meilleureConfig, "depart", (note) => {
     meilleureNote = note;
-    journal.push("depart : mediane " + note.toLocaleString("fr-FR"));
+    journal.push("départ : médiane " + note.toLocaleString("fr-FR"));
     indexCle = -1; indexEssai = 0; essais = [];
     suivant();
   });
@@ -3042,16 +3894,16 @@ function construirePanneauBot() {
     (p) => { profondeurChoisie = p; sauvegarderBot(); });
 
   rangeeChoix("liste-evaluations",
-    [{ libelle: "Gradient", valeur: "gradient" }, { libelle: "Criteres", valeur: "criteres" }],
+    [{ libelle: "Gradient", valeur: "gradient" }, { libelle: "Critères", valeur: "criteres" }],
     modeEvaluation,
     (m) => { modeEvaluation = m; sauvegarderBot(); construirePanneauBot(); });
 
   document.getElementById("note-evaluation").innerHTML = modeEvaluation === "gradient"
-    ? "Une matrice en serpent : la case la plus forte est en bas a gauche, " +
-      "et les valeurs decroissent en zigzag. Encode d'un seul coup le coin ancre, " +
-      "l'ordre decroissant et la bordure."
-    : "Cinq heuristiques ponderees separement. Plus de leviers, mais elles se " +
-      "contredisent parfois — d'ou un reglage plus delicat.";
+    ? "Une matrice en serpent : la case la plus forte est en bas à gauche, " +
+      "et les valeurs décroissent en zigzag. Encode d'un seul coup le coin ancré, " +
+      "l'ordre décroissant et la bordure."
+    : "Cinq heuristiques pondérées séparément. Plus de leviers, mais elles se " +
+      "contredisent parfois — d'où un réglage plus délicat.";
 
   rangeeChoix("liste-nb-parties",
     [10, 25, 50, 100].map(n => ({ libelle: n + " parties", valeur: n })),
@@ -3117,7 +3969,7 @@ function chargerBot() {
 document.getElementById("btn-bascule-bot").addEventListener("click", basculerBot);
 
 document.getElementById("btn-un-coup").addEventListener("click", () => {
-  if (!partieTerminee && !animationEnCours) coupDuBot();
+  if (!partieTerminee && !animationEnCours && !botRefuse()) coupDuBot();
 });
 
 document.getElementById("curseur-vitesse-bot").addEventListener("input", (e) => {
@@ -3134,8 +3986,8 @@ document.getElementById("btn-champion").addEventListener("click", () => {
   ecrire("2048-bot-champion", JSON.stringify(configActuelle()));
   construirePanneauBot();
   document.getElementById("resultat-banc").classList.remove("cache");
-  ecrireBanc("Reglage actuel enregistre comme champion.\n" +
-    "Modifiez maintenant un poids, puis utilisez « Comparer au champion ».");
+  ecrireBanc("Réglage actuel enregistré comme champion.\n" +
+    "Modifie maintenant un poids, puis utilise « Comparer au champion ».");
 });
 
 document.getElementById("btn-optimiser").addEventListener("click", lancerOptimisation);
@@ -3164,6 +4016,10 @@ window.addEventListener("resize", () => {
 });
 
 function nouvellePartie() {
+  numeroPartie++; demandeBot++; enAttente = null;
+  graine = defi && defi.id === "jour" ? graineDuJour(defi.date) : nouvelleGraine();
+  alea = creerAlea(graine);
+  film = "";
   tuiles = [];
   score = 0; coups = 0;
   historique = [];
@@ -3193,9 +4049,12 @@ function demarrer() {
   appliquerPalette();
   appliquerAnimations();
 
-  const reprise = reprendrePartie();   // fixe `taille` si une partie existe
+  // fixe `taille` et `defi` si une partie existe ; un defi interrompu revient tel quel
+  const genre = lire(CLES.genre);
+  const reprise = ((genre === "jour" || genre === "defi") && reprendrePartie(genre)) || reprendrePartie("libre");
   record = parseInt(lire(CLES.record(taille, botAJoue)) || "0", 10);
 
+  majBandeau();
   calculerDimensions();
   dessinerFond();
 
@@ -3216,49 +4075,8 @@ customElements.whenDefined("orbit-header").then(() => {
   requestAnimationFrame(() => { calculerDimensions(); dessinerFond(); dessiner(); });
 });
 
-/* ══════════════════════════════════════════════════════════
-   14. VERSION PURE (tests et futur bot)
-   ══════════════════════════════════════════════════════════
-   Simule un coup sur une grille de nombres, sans toucher a l'etat du
-   jeu et sans ajouter de nouvelle tuile. La taille est deduite de la
-   grille fournie.
-   ══════════════════════════════════════════════════════════ */
-function glisser(grille, direction) {
-  const n = grille.length;
-  const sortie = Array.from({ length: n }, () => new Array(n).fill(0));
-  let gain = 0, aBouge = false;
-
-  for (let i = 0; i < n; i++) {
-    const valeurs = [];
-    for (let j = 0; j < n; j++) {
-      const pos = coordonnees(direction, i, j, n);
-      const v = grille[pos.ligne][pos.colonne];
-      if (v !== 0) valeurs.push(v);
-    }
-
-    const compactee = [];
-    for (let k = 0; k < valeurs.length; k++) {
-      if (k + 1 < valeurs.length && valeurs[k] === valeurs[k + 1]) {
-        const fusion = valeurs[k] * 2;
-        compactee.push(fusion);
-        gain += fusion;
-        k++;   // tuile consommee : pas de double fusion
-      } else {
-        compactee.push(valeurs[k]);
-      }
-    }
-
-    for (let j = 0; j < n; j++) {
-      const pos = coordonnees(direction, i, j, n);
-      const v = compactee[j] || 0;
-      sortie[pos.ligne][pos.colonne] = v;
-      if (v !== grille[pos.ligne][pos.colonne]) aBouge = true;
-    }
-  }
-  return { grille: sortie, gain, aBouge };
-}
-
 window.jeu2048 = {
+  film: () => ({ g: graine, t: taille, k: film }), rejouerFilm, arbitrer, DEFIS,
   glisser, simulerAvecTuiles, versGrille, coupPossibleGrille, lancerTests,
   DIRECTIONS, CONFIG, THEMES, GLISSEMENTS, APPARITIONS, FUSIONS,
   // bot
@@ -3269,7 +4087,8 @@ window.jeu2048 = {
   reglages: () => ({ POIDS: { ...POIDS }, modeEvaluation, profondeurChoisie, nbPartiesBanc }),
   fixerMode: (m) => { modeEvaluation = m; },
   etat: () => ({ taille, mode, objectif, score, coups, tuiles: tuiles.length,
-                 botActif, botAJoue, profondeurChoisie, vitesseBot, modeEvaluation })
+                 botActif, botAJoue, profondeurChoisie, vitesseBot, modeEvaluation,
+                 defi: defi && defi.id })
 };
 </script>
 </body>
